@@ -4,6 +4,7 @@ using MemoryPack;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml.Media.Imaging;
 using UntamedMusicPlayer.Contracts.Models;
+using UntamedMusicPlayer.OnlineAPIs.Aggregator;
 using UntamedMusicPlayer.Services;
 using ZLogger;
 
@@ -27,8 +28,64 @@ public partial class BriefCloudOnlineSongInfo : IBriefOnlineSongInfo
     public string YearStr { get; set; } = "";
     public string GenreStr { get; set; } = "";
 
+    /// <summary>
+    /// 来源槽位. 0 为内置网易云, 1-5 为用户自定义的聚合音源.
+    /// </summary>
+    public byte SourceSlot { get; set; } = 0;
+
+    /// <summary>
+    /// 聚合音源里的原始 id
+    /// </summary>
+    public string AggregatorSongId { get; set; } = "";
+
+    /// <summary>
+    /// 聚合音源的封面地址
+    /// </summary>
+    public string AggregatorCoverUrl { get; set; } = "";
+
     [MemoryPackConstructor]
     public BriefCloudOnlineSongInfo() { }
+
+    /// <summary>
+    /// 从自定义聚合音源创建的构造函数
+    /// </summary>
+    public BriefCloudOnlineSongInfo(AggregatorSong song, byte sourceSlot)
+    {
+        SourceSlot = sourceSlot;
+        AggregatorSongId = song.Id;
+        AggregatorCoverUrl = song.CoverUrl;
+        Title = song.Title;
+        Album = string.IsNullOrWhiteSpace(song.Album) ? IBriefSongInfoBase._unknownAlbum : song.Album;
+        ArtistsStr = string.IsNullOrWhiteSpace(song.Artist)
+            ? IBriefSongInfoBase._unknownArtist
+            : song.Artist;
+        Duration = song.Duration;
+        DurationStr = IBriefSongInfoBase.GetDurationStr(Duration);
+        Path = song.Url;
+        IsPlayAvailable = true;
+        ID = ParseId(song.Id);
+    }
+
+    /// <summary>
+    /// 聚合音源的 id 多为字符串, 这里转成稳定的长整数用于去重
+    /// </summary>
+    public static long ParseId(string? rawId)
+    {
+        if (long.TryParse(rawId, out var parsed))
+        {
+            return parsed;
+        }
+        if (string.IsNullOrEmpty(rawId))
+        {
+            return 0;
+        }
+        var hash = 0L;
+        foreach (var ch in rawId)
+        {
+            hash = (hash * 131) + ch;
+        }
+        return hash;
+    }
 
     public BriefCloudOnlineSongInfo(JsonElement jInfo, bool isAvailable)
     {
@@ -165,6 +222,10 @@ public sealed class DetailedCloudOnlineSongInfo : BriefCloudOnlineSongInfo, IDet
 
     public static async Task<DetailedCloudOnlineSongInfo> CreateAsync(BriefCloudOnlineSongInfo info)
     {
+        if (info.SourceSlot != 0)
+        {
+            return await CreateFromAggregatorAsync(info);
+        }
         var detailedInfo = new DetailedCloudOnlineSongInfo
         {
             IsPlayAvailable = info.IsPlayAvailable,
@@ -246,6 +307,66 @@ public sealed class DetailedCloudOnlineSongInfo : BriefCloudOnlineSongInfo, IDet
         {
             detailedInfo.IsPlayAvailable = false;
             _logger.ZLogInformation(ex, $"读取网易云音乐{info.ID}详细信息时发生错误");
+            return detailedInfo;
+        }
+    }
+
+    private static async Task<DetailedCloudOnlineSongInfo> CreateFromAggregatorAsync(
+        BriefCloudOnlineSongInfo info
+    )
+    {
+        var detailedInfo = new DetailedCloudOnlineSongInfo
+        {
+            SourceSlot = info.SourceSlot,
+            AggregatorSongId = info.AggregatorSongId,
+            AggregatorCoverUrl = info.AggregatorCoverUrl,
+            ID = info.ID,
+            Title = info.Title,
+            Album = info.Album,
+            ArtistsStr =
+                info.ArtistsStr == IBriefSongInfoBase._unknownArtist ? "" : info.ArtistsStr,
+            Duration = info.Duration,
+            DurationStr = info.DurationStr,
+            AlbumArtistsStr = info.ArtistsStr,
+            ArtistAndAlbumStr = IDetailedSongInfoBase.GetArtistAndAlbumStr(
+                info.Album,
+                info.ArtistsStr
+            ),
+            IsOnline = true,
+        };
+        try
+        {
+            var slots = App.GetService<SourceSlotService>();
+            await slots.EnsureLoadedAsync();
+            var config = slots.Get(info.SourceSlot);
+            var client = App.GetService<AggregatorClient>();
+            var url = string.IsNullOrWhiteSpace(info.Path)
+                ? await client.GetPlayUrlAsync(
+                    config.BaseUrl,
+                    config.Cookie,
+                    info.AggregatorSongId
+                )
+                : info.Path;
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                detailedInfo.IsPlayAvailable = false;
+                return detailedInfo;
+            }
+            detailedInfo.Path = url;
+            var extension = System.IO.Path.GetExtension(url.Split('?')[0]);
+            detailedInfo.ItemType = string.IsNullOrWhiteSpace(extension) ? "" : extension;
+            if (!string.IsNullOrWhiteSpace(info.AggregatorCoverUrl))
+            {
+                detailedInfo.CoverPath = info.AggregatorCoverUrl;
+                await LoadCoverAsync(detailedInfo);
+            }
+            detailedInfo.Lyric = "";
+            return detailedInfo;
+        }
+        catch (Exception ex)
+        {
+            detailedInfo.IsPlayAvailable = false;
+            _logger.ZLogInformation(ex, $"读取自定义音源歌曲{info.Title}详细信息时发生错误");
             return detailedInfo;
         }
     }

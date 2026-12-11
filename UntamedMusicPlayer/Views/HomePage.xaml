@@ -142,7 +142,7 @@
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled"
                       VerticalScrollMode="Disabled">
-            <controls:UXRadioButtons SelectedIndex="{x:Bind ViewModel.MusicLibraryIndex, Mode=OneWay}" SelectionChanged="{x:Bind ViewModel.MusicLibraryIndex_SelectionChanged}">
+            <controls:UXRadioButtons x:Name="SourceSlotButtons" SelectedIndex="{x:Bind ViewModel.MusicLibraryIndex, Mode=OneWay}" SelectionChanged="{x:Bind ViewModel.MusicLibraryIndex_SelectionChanged}">
                 <controls:UXRadioButtons.Items>
                     <RadioButton x:Uid="Home_MusicLibrary1"/>
                     <RadioButton x:Uid="Home_MusicLibrary2"/>
@@ -158,14 +158,30 @@
                     Grid.Row="2"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
-                    Canvas.ZIndex="1" Orientation="Horizontal"
+                    Canvas.ZIndex="1" Orientation="Vertical" Spacing="14"
                     Visibility="{x:Bind ViewModel.LibraryNotOpenVisibility, Mode=OneWay}">
             <FontIcon x:Name="LibraryNotOpenFontIcon"
+                      HorizontalAlignment="Center"
                       FontFamily="{StaticResource UntamedFontFamily}"
                       Glyph="&#xF439;"/>
             <TextBlock x:Uid="Home_LibraryNotOpen"
+                       HorizontalAlignment="Center"
                        VerticalAlignment="Center"
                        FontSize="29" FontWeight="SemiBold"/>
+            <TextBlock HorizontalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Style="{StaticResource BodyTextBlockStyle}"
+                       Text="这个位置还没填地址，去「音源服务」里补一个就能用了"/>
+            <Button HorizontalAlignment="Center"
+                    Click="OpenSourceSettings_Click"
+                    Style="{StaticResource AccentButtonStyle}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
+                              FontSize="12"
+                              Glyph="&#xE774;"/>
+                    <TextBlock Text="去配置音源"/>
+                </StackPanel>
+            </Button>
         </StackPanel>
 
         <Grid Grid.Row="2" Visibility="{x:Bind ViewModel.MainGridVisibility, Mode=OneWay}">

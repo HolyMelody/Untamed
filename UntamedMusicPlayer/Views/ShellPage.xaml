@@ -93,6 +93,14 @@
                     </NavigationViewItem>
                 </NavigationView.MenuItems>
                 <NavigationView.FooterMenuItems>
+                    <NavigationViewItem x:Name="SourceSettingsNavItem"
+                                        AccessKey="NSR"
+                                        Content="音源服务"
+                                        Tag="SourceSettingsPage">
+                        <NavigationViewItem.Icon>
+                            <FontIcon FontFamily="{StaticResource UntamedFontFamily}" Glyph="&#xE774;"/>
+                        </NavigationViewItem.Icon>
+                    </NavigationViewItem>
                     <NavigationViewItem x:Uid="Shell_Settings"
                                         AccessKey="NG" Tag="SettingsPage">
                         <NavigationViewItem.Icon>

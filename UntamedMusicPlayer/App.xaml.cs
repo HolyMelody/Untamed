@@ -7,6 +7,7 @@ using UntamedMusicPlayer.Activation;
 using UntamedMusicPlayer.Contracts.Services;
 using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.Models;
+using UntamedMusicPlayer.OnlineAPIs.Aggregator;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI;
 using UntamedMusicPlayer.Services;
 using UntamedMusicPlayer.ViewModels;
@@ -77,12 +78,15 @@ public sealed partial class App : Application
 
                     // Online Services
                     services.AddSingleton<CloudMusicApiService>();
+                    services.AddSingleton<AggregatorClient>();
+                    services.AddSingleton<SourceSlotService>();
 
                     // Views and ViewModels
                     services.AddTransient<MainViewModel>();
                     services.AddTransient<RootPlayBarViewModel>();
                     services.AddSingleton<ShellViewModel>();
                     services.AddTransient<SettingsViewModel>();
+                    services.AddTransient<SourceSettingsViewModel>();
                     services.AddTransient<HomeViewModel>();
                     services.AddTransient<MusicLibraryViewModel>();
                     services.AddTransient<PlayQueueViewModel>();

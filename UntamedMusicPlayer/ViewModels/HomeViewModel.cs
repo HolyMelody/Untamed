@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media.Animation;
 using UntamedMusicPlayer.Contracts.Services;
 using UntamedMusicPlayer.Controls;
 using UntamedMusicPlayer.Models;
+using UntamedMusicPlayer.Services;
 using UntamedMusicPlayer.Views;
 
 namespace UntamedMusicPlayer.ViewModels;
@@ -36,9 +37,7 @@ public sealed partial class HomeViewModel : ObservableObject
     partial void OnMusicLibraryIndexChanged(byte value)
     {
         Data.OnlineMusicLibrary.MusicLibraryIndex = value;
-        LibraryNotOpenVisibility =
-            MusicLibraryIndex == 0 ? Visibility.Collapsed : Visibility.Visible;
-        MainGridVisibility = MusicLibraryIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshLibraryVisibility();
         SaveMusicLibraryIndex();
         // 音乐库索引改变时强制重新搜索
         if (!string.IsNullOrWhiteSpace(Data.OnlineMusicLibrary.SearchKeyWords))
@@ -67,10 +66,22 @@ public sealed partial class HomeViewModel : ObservableObject
     private async void Initialize()
     {
         PageIndex = await LoadPageIndex();
-        MusicLibraryIndex = await LoadMusicLibraryIndex();
-        LibraryNotOpenVisibility =
-            MusicLibraryIndex == 0 ? Visibility.Collapsed : Visibility.Visible;
-        MainGridVisibility = MusicLibraryIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var slots = App.GetService<SourceSlotService>();
+        await slots.EnsureLoadedAsync();
+        var storedIndex = await LoadMusicLibraryIndex();
+        MusicLibraryIndex = slots.IsAvailable(storedIndex) ? storedIndex : (byte)0;
+        RefreshLibraryVisibility();
+        Data.HomePage?.ApplySourceSlotsAsync();
+    }
+
+    /// <summary>
+    /// 当前槽位没配置时, 显示"该音源未开放", 而不是空列表
+    /// </summary>
+    private void RefreshLibraryVisibility()
+    {
+        var available = App.GetService<SourceSlotService>().IsAvailable(MusicLibraryIndex);
+        LibraryNotOpenVisibility = available ? Visibility.Collapsed : Visibility.Visible;
+        MainGridVisibility = available ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public async void SuggestBox_TextChanged(
@@ -152,6 +163,11 @@ public sealed partial class HomeViewModel : ObservableObject
 
     public void Navigate(int currentSelectedIndex)
     {
+        // 自定义聚合音源只有歌曲一栏, 其余分类自动回到歌曲
+        if (MusicLibraryIndex != 0 && currentSelectedIndex > 0)
+        {
+            currentSelectedIndex = 0;
+        }
         var page = currentSelectedIndex switch
         {
             0 => typeof(OnlineSongsPage),

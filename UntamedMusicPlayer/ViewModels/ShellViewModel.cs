@@ -88,9 +88,13 @@ public sealed partial class ShellViewModel : ObservableObject
                 SelectedItem = playlistsNavItem;
             }
         }
-        else if (CurrentPage is nameof(SettingsPage))
+        else if (CurrentPage is nameof(SourceSettingsPage))
         {
             SelectedItem = navView.FooterMenuItems[0];
+        }
+        else if (CurrentPage is nameof(SettingsPage))
+        {
+            SelectedItem = navView.FooterMenuItems[1];
         }
         SaveCurrentPageAsync();
     }

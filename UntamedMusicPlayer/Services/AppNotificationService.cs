@@ -17,9 +17,15 @@ public sealed class AppNotificationService : IAppNotificationService
 
     public void Initialize()
     {
-        AppNotificationManager.Default.NotificationInvoked += OnNotificationInvoked;
-
-        AppNotificationManager.Default.Register();
+        try
+        {
+            AppNotificationManager.Default.NotificationInvoked += OnNotificationInvoked;
+            AppNotificationManager.Default.Register();
+        }
+        catch
+        {
+            // 免打包直接运行 (未获得包标识) 时系统通知不可用, 不影响播放功能
+        }
     }
 
     /// <summary>

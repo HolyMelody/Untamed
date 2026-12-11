@@ -97,7 +97,7 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
 
                 nameof(PlayQueuePage) => nameof(PlayQueuePage),
                 nameof(PlayListsPage) or nameof(PlayListDetailPage) => nameof(PlayListsPage),
-                nameof(SettingsPage) => nameof(SettingsPage),
+                nameof(SourceSettingsPage) or nameof(SettingsPage) => nameof(SettingsPage),
                 _ => nameof(HomePage),
             };
             Navigate(pageToNavigate, "", new SuppressNavigationTransitionInfo());
@@ -170,6 +170,7 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
                 nameof(PlayQueuePage) => typeof(PlayQueuePage),
                 nameof(PlayListsPage) => typeof(PlayListsPage),
                 nameof(PlayListDetailPage) => typeof(PlayListDetailPage),
+                nameof(SourceSettingsPage) => typeof(SourceSettingsPage),
                 nameof(SettingsPage) => typeof(SettingsPage),
                 _ => typeof(HomePage),
             };
@@ -190,6 +191,7 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
             nameof(MusicLibraryPage) => typeof(MusicLibraryPage),
             nameof(PlayQueuePage) => typeof(PlayQueuePage),
             nameof(PlayListsPage) => typeof(PlayListsPage),
+            nameof(SourceSettingsPage) => typeof(SourceSettingsPage),
             nameof(SettingsPage) => typeof(SettingsPage),
             nameof(LocalAlbumDetailPage) => typeof(LocalAlbumDetailPage),
             nameof(LocalArtistDetailPage) => typeof(LocalArtistDetailPage),
@@ -219,3 +221,4 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
         }
     }
 }
+

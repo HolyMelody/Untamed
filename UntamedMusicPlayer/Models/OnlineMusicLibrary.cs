@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using UntamedMusicPlayer.Contracts.Models;
 using UntamedMusicPlayer.Helpers;
+using UntamedMusicPlayer.OnlineAPIs.Aggregator;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI.Helpers;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI.Models;
@@ -121,6 +122,22 @@ public sealed partial class OnlineMusicLibrary : ObservableObject
         IsSearchProgressRingActive = true;
         try
         {
+            // 自定义聚合音源目前只支持歌曲搜索
+            if (MusicLibraryIndex != 0 && PageIndex == 0)
+            {
+                var aggregatorList = OnlineSongInfoList as CloudOnlineSongInfoList ?? [];
+                OnlineSongInfoList = aggregatorList;
+                await AggregatorSongSearchHelper.SearchSongsAsync(
+                    SearchKeyWords,
+                    aggregatorList,
+                    MusicLibraryIndex
+                );
+                _lastSearchKeyWords = SearchKeyWords;
+                _lastMusicLibraryIndex = MusicLibraryIndex;
+                KeyWordsTextBlockVisibility = Visibility.Visible;
+                ListViewVisibility = Visibility.Visible;
+                return;
+            }
             if (PageIndex == 0)
             {
                 switch (MusicLibraryIndex)
@@ -266,6 +283,11 @@ public sealed partial class OnlineMusicLibrary : ObservableObject
             IsSearchMoreProgressRingActive = true;
             try
             {
+                // 自定义聚合音源不分页
+                if (MusicLibraryIndex != 0)
+                {
+                    return;
+                }
                 if (PageIndex == 0)
                 {
                     switch (MusicLibraryIndex)

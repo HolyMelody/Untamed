@@ -1,0 +1,147 @@
+using UntamedMusicPlayer.Contracts.Services;
+using UntamedMusicPlayer.Models;
+using UntamedMusicPlayer.OnlineAPIs.Aggregator;
+
+namespace UntamedMusicPlayer.Services;
+
+/// <summary>
+/// 六个音源槽位的配置中心. 槽位 0 固定为内置网易云, 1-5 由用户填写.
+/// </summary>
+public sealed class SourceSlotService
+{
+    public const byte SlotCount = 6;
+    private const string _settingKey = "OnlineSourceSlots";
+    private const string _defaultNeteaseName = "网易云";
+
+    private readonly ILocalSettingsService _settings;
+    private readonly AggregatorClient _client;
+
+    private bool _isLoaded;
+
+    public List<SourceSlotConfig> Slots { get; private set; } = [];
+
+    public event Action? Changed;
+
+    public SourceSlotService(ILocalSettingsService settings, AggregatorClient client)
+    {
+        _settings = settings;
+        _client = client;
+    }
+
+    public async Task EnsureLoadedAsync()
+    {
+        if (_isLoaded)
+        {
+            return;
+        }
+        _isLoaded = true;
+        var stored = await _settings.ReadSettingAsync<List<SourceSlotConfig>>(_settingKey);
+        Slots = Normalize(stored);
+    }
+
+    private static List<SourceSlotConfig> Normalize(List<SourceSlotConfig>? stored)
+    {
+        var result = new List<SourceSlotConfig>();
+        for (byte i = 0; i < SlotCount; i++)
+        {
+            var existing = stored?.FirstOrDefault(t => t.Index == i);
+            if (i == 0)
+            {
+                result.Add(
+                    new SourceSlotConfig
+                    {
+                        Index = 0,
+                        Name = _defaultNeteaseName,
+                        IsEnabled = true,
+                        State = SourceSlotState.Ok,
+                    }
+                );
+                continue;
+            }
+            if (existing is null)
+            {
+                result.Add(new SourceSlotConfig { Index = i });
+                continue;
+            }
+            existing.Index = i;
+            existing.Name = string.IsNullOrWhiteSpace(existing.Name)
+                ? $"音源{i}"
+                : existing.Name.Trim();
+            existing.BaseUrl = (existing.BaseUrl ?? "").Trim();
+            existing.Cookie ??= "";
+            existing.State = existing.IsConfigured
+                ? SourceSlotState.Unprobed
+                : SourceSlotState.Unconfigured;
+            result.Add(existing);
+        }
+        return result;
+    }
+
+    public async Task SaveAsync()
+    {
+        await EnsureLoadedAsync();
+        await _settings.SaveSettingAsync(_settingKey, Slots);
+        Changed?.Invoke();
+    }
+
+    public SourceSlotConfig Get(byte index)
+    {
+        return Slots.First(t => t.Index == index);
+    }
+
+    /// <summary>
+    /// 这个槽位是否可用作搜索来源
+    /// </summary>
+    public bool IsAvailable(byte index)
+    {
+        if (index == 0)
+        {
+            return true;
+        }
+        var slot = Slots.FirstOrDefault(t => t.Index == index);
+        return slot is { IsEnabled: true, IsConfigured: true };
+    }
+
+    /// <summary>
+    /// 首页那排按钮的文案与可见性
+    /// </summary>
+    public (string Name, bool Visible) GetButtonState(byte index)
+    {
+        var slot = Slots.FirstOrDefault(t => t.Index == index);
+        if (slot is null)
+        {
+            return ("", false);
+        }
+        if (index == 0)
+        {
+            return (_defaultNeteaseName, true);
+        }
+        if (!slot.IsConfigured)
+        {
+            return ("", false);
+        }
+        var name = string.IsNullOrWhiteSpace(slot.Name) ? $"音源{index}" : slot.Name;
+        return (name, true);
+    }
+
+    public async Task<SourceSlotState> TestAsync(byte index)
+    {
+        await EnsureLoadedAsync();
+        var slot = Get(index);
+        if (index == 0)
+        {
+            slot.State = SourceSlotState.Ok;
+            Changed?.Invoke();
+            return slot.State;
+        }
+        if (!slot.IsConfigured)
+        {
+            slot.State = SourceSlotState.Unconfigured;
+            Changed?.Invoke();
+            return slot.State;
+        }
+        slot.State = await _client.ProbeAsync(slot.BaseUrl, slot.Cookie);
+        await SaveAsync();
+        return slot.State;
+    }
+}

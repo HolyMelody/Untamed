@@ -26,6 +26,9 @@ namespace UntamedMusicPlayer.Helpers;
 [JsonSerializable(typeof(BriefCloudOnlineSongInfo))]
 [JsonSerializable(typeof(IDictionary<string, object>))]
 [JsonSerializable(typeof(Dictionary<string, object>))]
+[JsonSerializable(typeof(JsonElement))]
+[JsonSerializable(typeof(SourceSlotConfig))]
+[JsonSerializable(typeof(List<SourceSlotConfig>))]
 public sealed partial class JsonContext : JsonSerializerContext;
 
 public static class Json

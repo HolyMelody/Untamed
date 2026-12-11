@@ -69,7 +69,15 @@ public sealed class LocalSettingsService : ILocalSettingsService
 
             if (_settings is not null && _settings.TryGetValue(key, out var obj))
             {
-                return await Json.ToObjectAsync<T>((string)obj);
+                var text =
+                    obj is System.Text.Json.JsonElement element
+                        ? element.GetString()
+                        : obj as string;
+                if (string.IsNullOrEmpty(text))
+                {
+                    return default;
+                }
+                return await Json.ToObjectAsync<T>(text);
             }
         }
 

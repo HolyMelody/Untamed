@@ -2,6 +2,8 @@
 
 #include "bass_audio_engine_exports.h"
 
+#include <atomic>
+
 namespace
 {
 	// =====================================================================
@@ -34,6 +36,11 @@ namespace
 
 	EngineState g_engine{};
 	std::mutex g_engineMutex{};
+
+	// 在线流缓冲时 BASS 会报 STALL, 这通常只是网络慢, 不是文件坏.
+	// 只有停住很久而且进度一点都不动, 才当成真的失败.
+	constexpr int _stallGiveUpSeconds = 12;
+	std::atomic<bool> g_stallWatch{false};
 
 	// -----------------------------------------------------------------
 	// Utility: application directory for plugin loading
@@ -102,6 +109,10 @@ namespace
 			return false;
 		}
 
+		// 在线流首字节偶尔很慢, 默认 5 秒太短, 会把人当成坏文件
+		BASS_SetConfig(BASS_CONFIG_NET_TIMEOUT, 20000);
+		BASS_SetConfig(BASS_CONFIG_NET_READTIMEOUT, 20000);
+
 		g_engine.bassInitialized = true;
 		LoadBassPlugins();
 		return true;
@@ -127,6 +138,49 @@ namespace
 		{
 			callback();
 		}
+	}
+
+	// BASS_SYNC_STALL: data != 0 表示停住等数据, 0 表示恢复.
+	// 停住时先观察一段时间, 期间有进度就当没事, 一直没进度才报失败.
+	void CALLBACK OnStallSync(HSYNC, DWORD data, DWORD, void *)
+	{
+		if (data == 0)
+		{
+			g_stallWatch = false;
+			return;
+		}
+
+		if (g_stallWatch.exchange(true))
+		{
+			return;
+		}
+
+		const QWORD startPosition = BASS_ChannelGetPosition(g_engine.fxHandle, BASS_POS_BYTE);
+		std::thread([startPosition]
+					{
+						for (int i = 0; i < _stallGiveUpSeconds * 2; ++i)
+						{
+							std::this_thread::sleep_for(std::chrono::milliseconds(500));
+							if (!g_stallWatch.load())
+							{
+								return;
+							}
+							const QWORD position = BASS_ChannelGetPosition(g_engine.fxHandle, BASS_POS_BYTE);
+							if (position != startPosition)
+							{
+								g_stallWatch = false;
+								return;
+							}
+						}
+
+						g_stallWatch = false;
+						const BassAudioEngineCallback callback = g_engine.playbackFailedCallback;
+						if (callback != nullptr)
+						{
+							callback();
+						}
+					})
+			.detach();
 	}
 
 	// -----------------------------------------------------------------
@@ -263,6 +317,8 @@ namespace
 
 	void FreeStreamsUnsafe()
 	{
+		g_stallWatch = false;
+
 		if (BASS_WASAPI_IsStarted())
 		{
 			BASS_WASAPI_Stop(TRUE);
@@ -360,7 +416,7 @@ namespace
 
 		// Set syncs on the source channel through the mixer
 		BASS_Mixer_ChannelSetSync(g_engine.fxHandle, BASS_SYNC_END | BASS_SYNC_MIXTIME, 0, OnPlaybackEndedSync, nullptr);
-		BASS_Mixer_ChannelSetSync(g_engine.fxHandle, BASS_SYNC_STALL, 0, OnPlaybackFailedSync, nullptr);
+		BASS_Mixer_ChannelSetSync(g_engine.fxHandle, BASS_SYNC_STALL, 0, OnStallSync, nullptr);
 
 		// Initialize WASAPI in exclusive mode — NO BASS_WASAPI_AUTOFORMAT.
 		// We've already negotiated a supported format, and BASSmix handles all the resampling, so WASAPI doesn't need to convert anything.
@@ -466,7 +522,7 @@ BOOL WINAPI BaeLoadSong(const wchar_t *path, BOOL isOnline, BOOL isExclusiveMode
 	{
 		// For shared mode, set up syncs on the fxHandle directly
 		BASS_ChannelSetSync(g_engine.fxHandle, BASS_SYNC_END, 0, OnPlaybackEndedSync, nullptr);
-		BASS_ChannelSetSync(g_engine.fxHandle, BASS_SYNC_STALL, 0, OnPlaybackFailedSync, nullptr);
+		BASS_ChannelSetSync(g_engine.fxHandle, BASS_SYNC_STALL, 0, OnStallSync, nullptr);
 
 		// Apply volume directly for shared mode
 		BASS_ChannelSetAttribute(g_engine.fxHandle, BASS_ATTRIB_VOL, g_engine.currentVolume);
@@ -650,3 +706,4 @@ BOOL WINAPI BaeIsLastErrorBusy()
 {
 	return BASS_ErrorGetCode() == BASS_ERROR_BUSY ? TRUE : FALSE;
 }
+

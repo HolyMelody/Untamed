@@ -14,6 +14,7 @@ namespace UntamedMusicPlayer.OnlineAPIs.Aggregator;
 public sealed class AggregatorSong
 {
     public string Id { get; set; } = "";
+    public string Platform { get; set; } = "";
     public string Title { get; set; } = "";
     public string Artist { get; set; } = "";
     public string Album { get; set; } = "";
@@ -43,6 +44,7 @@ public sealed class AggregatorClient
 
     private static readonly string[] _searchPaths =
     [
+        "api/music/search?q={0}&limit={2}",
         "music/search?keyword={0}&page={1}&limit={2}",
         "music/search?keywords={0}&page={1}&limit={2}",
         "api/search?keyword={0}&page={1}&limit={2}",
@@ -97,11 +99,45 @@ public sealed class AggregatorClient
     }
 
     /// <summary>
-    /// 取播放链接
+    /// 取播放链接. id 可能带着 "平台|歌曲id" 的前缀, 有前缀时优先走解析接口.
     /// </summary>
-    public async Task<string?> GetPlayUrlAsync(string baseUrl, string cookie, string id)
+    public async Task<string?> GetPlayUrlAsync(
+        string baseUrl,
+        string cookie,
+        string id,
+        string title = "",
+        string artist = "",
+        string album = "",
+        string cover = ""
+    )
     {
-        var encoded = Uri.EscapeDataString(id);
+        var platform = "";
+        var songId = id;
+        var separator = id.IndexOf('|');
+        if (separator > 0)
+        {
+            platform = id[..separator];
+            songId = id[(separator + 1)..];
+        }
+        if (!string.IsNullOrWhiteSpace(platform))
+        {
+            var resolved = await ResolveViaApiAsync(
+                baseUrl,
+                cookie,
+                platform,
+                songId,
+                title,
+                artist,
+                album,
+                cover
+            );
+            if (!string.IsNullOrWhiteSpace(resolved))
+            {
+                return resolved;
+            }
+        }
+
+        var encoded = Uri.EscapeDataString(songId);
         foreach (var pattern in _urlPaths)
         {
             var relative = string.Format(pattern, encoded);
@@ -128,6 +164,74 @@ public sealed class AggregatorClient
     }
 
     /// <summary>
+    /// 部分站点 (如自建聚合站) 用 POST /api/music/resolve 换取直链, 字段固定.
+    /// </summary>
+    private async Task<string?> ResolveViaApiAsync(
+        string baseUrl,
+        string cookie,
+        string platform,
+        string songId,
+        string title,
+        string artist,
+        string album,
+        string cover
+    )
+    {
+        try
+        {
+            var uri = new Uri(Normalize(baseUrl), "api/music/resolve");
+            var payload = new System.Text.Json.Nodes.JsonObject
+            {
+                ["platform"] = platform,
+                ["song_id"] = songId,
+                ["media_mid"] = "",
+                ["quality"] = "exhigh",
+                ["format"] = "mp3",
+                ["title"] = string.IsNullOrWhiteSpace(title) ? "audio" : title,
+                ["author"] = artist,
+                ["album"] = album,
+                ["cover"] = cover,
+                ["lyrics"] = "",
+                ["name_fmt"] = "",
+                ["for_play"] = true,
+                ["prefetch"] = false,
+                ["force_refresh"] = false,
+            };
+            using var request = new HttpRequestMessage(HttpMethod.Post, uri)
+            {
+                Content = new StringContent(
+                    payload.ToJsonString(),
+                    System.Text.Encoding.UTF8,
+                    "application/json"
+                ),
+            };
+            request.Headers.TryAddWithoutValidation(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+            );
+            request.Headers.TryAddWithoutValidation("Accept", "application/json");
+            if (!string.IsNullOrWhiteSpace(cookie))
+            {
+                request.Headers.TryAddWithoutValidation("Cookie", cookie.Trim());
+            }
+            using var response = await _http.SendAsync(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.ZLogInformation($"解析接口返回 {response.StatusCode}: {songId}");
+                return null;
+            }
+            var body = await response.Content.ReadAsStringAsync();
+            using var document = JsonDocument.Parse(body);
+            return FindPlayUrl(document.RootElement);
+        }
+        catch (Exception ex)
+        {
+            _logger.ZLogInformation(ex, $"调用解析接口失败: {songId}");
+            return null;
+        }
+    }
+
+    /// <summary>
     /// 连接测试: 能搜到东西且能拿到链接才算可用.
     /// </summary>
     public async Task<SourceSlotState> ProbeAsync(string baseUrl, string cookie)
@@ -136,7 +240,11 @@ public sealed class AggregatorClient
         {
             return SourceSlotState.Unconfigured;
         }
-        var songs = await SearchAsync(baseUrl, cookie, "test", 5, 1);
+        var songs = await SearchAsync(baseUrl, cookie, "晴天", 5, 1);
+        if (songs.Count == 0)
+        {
+            songs = await SearchAsync(baseUrl, cookie, "test", 5, 1);
+        }
         if (songs.Count == 0)
         {
             return SourceSlotState.Failed;
@@ -146,7 +254,15 @@ public sealed class AggregatorClient
         {
             return SourceSlotState.Ok;
         }
-        var url = await GetPlayUrlAsync(baseUrl, cookie, candidate.Id);
+        var url = await GetPlayUrlAsync(
+            baseUrl,
+            cookie,
+            candidate.Id,
+            candidate.Title,
+            candidate.Artist,
+            candidate.Album,
+            candidate.CoverUrl
+        );
         return string.IsNullOrWhiteSpace(url) ? SourceSlotState.SearchOnly : SourceSlotState.Ok;
     }
 
@@ -221,7 +337,26 @@ public sealed class AggregatorClient
                 songs.Add(song);
             }
         }
-        return songs;
+        // 各聚合站不同平台的解析成功率差异很大，把能出真音频的平台排到前面
+        return songs.OrderBy(song => PlatformRank(song.Platform)).ToList();
+    }
+
+    private static int PlatformRank(string platform)
+    {
+        var name = platform.Trim().ToLowerInvariant();
+        if (name is "neteasemusic" or "netease" or "163")
+        {
+            return 0;
+        }
+        if (name is "kugou" or "kg")
+        {
+            return 1;
+        }
+        if (name is "qqmusic" or "qq")
+        {
+            return 2;
+        }
+        return 3;
     }
 
     private static JsonElement? FindSongArray(JsonElement element)
@@ -272,9 +407,13 @@ public sealed class AggregatorClient
         {
             return null;
         }
+        var platform = GetString(element, "platform", "source", "site") ?? "";
         return new AggregatorSong
         {
-            Id = id ?? "",
+            Id = string.IsNullOrWhiteSpace(platform)
+                ? (id ?? "")
+                : $"{platform}|{id}",
+            Platform = platform,
             Title = title,
             Artist = GetArtist(element) ?? "",
             Album = GetString(element, "album", "albumname", "albumName", "al") ?? "",

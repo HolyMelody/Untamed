@@ -344,7 +344,11 @@ public sealed class DetailedCloudOnlineSongInfo : BriefCloudOnlineSongInfo, IDet
                 ? await client.GetPlayUrlAsync(
                     config.BaseUrl,
                     config.Cookie,
-                    info.AggregatorSongId
+                    info.AggregatorSongId,
+                    info.Title,
+                    info.ArtistsStr,
+                    info.Album,
+                    info.AggregatorCoverUrl
                 )
                 : info.Path;
             if (string.IsNullOrWhiteSpace(url))

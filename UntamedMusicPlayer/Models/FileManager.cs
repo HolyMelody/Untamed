@@ -39,10 +39,7 @@ public static class FileManager
             try
             {
                 // 创建音乐库数据目录
-                var libraryFolder = await ApplicationData.Current.LocalFolder.CreateFolderAsync(
-                    "LibraryData",
-                    CreationCollisionOption.OpenIfExists
-                );
+                var libraryFolder = await AppStorage.GetOrCreateFolderAsync("LibraryData");
 
                 // 计算并保存文件夹指纹
                 var folderFingerprints = new Dictionary<string, string>();
@@ -97,10 +94,7 @@ public static class FileManager
         {
             try
             {
-                var playQueueFolder = await ApplicationData.Current.LocalFolder.CreateFolderAsync(
-                    "PlayQueueData",
-                    CreationCollisionOption.OpenIfExists
-                );
+                var playQueueFolder = await AppStorage.GetOrCreateFolderAsync("PlayQueueData");
 
                 var normalQueueTask = SaveObjectToFileAsync(
                     playQueueFolder,
@@ -131,10 +125,7 @@ public static class FileManager
         {
             try
             {
-                var playlistFolder = await ApplicationData.Current.LocalFolder.CreateFolderAsync(
-                    "PlaylistData",
-                    CreationCollisionOption.OpenIfExists
-                );
+                var playlistFolder = await AppStorage.GetOrCreateFolderAsync("PlaylistData");
 
                 await SaveObjectToFileAsync(playlistFolder, "Playlists", playlists); // 保存播放列表
             }
@@ -151,10 +142,7 @@ public static class FileManager
         {
             try
             {
-                var playlistFolder = await ApplicationData.Current.LocalFolder.CreateFolderAsync(
-                    "PlaylistM3u8Data",
-                    CreationCollisionOption.OpenIfExists
-                );
+                var playlistFolder = await AppStorage.GetOrCreateFolderAsync("PlaylistM3u8Data");
                 var files = await playlistFolder.GetFilesAsync();
                 foreach (var file in files)
                 {
@@ -187,14 +175,8 @@ public static class FileManager
         try
         {
             // 尝试打开音乐库数据目录
-            StorageFolder libraryFolder;
-            try
-            {
-                libraryFolder = await ApplicationData.Current.LocalFolder.GetFolderAsync(
-                    "LibraryData"
-                );
-            }
-            catch // 文件夹不存在，需要重新扫描
+            var libraryFolder = await AppStorage.TryGetFolderAsync("LibraryData");
+            if (libraryFolder is null) // 文件夹不存在，需要重新扫描
             {
                 return (true, data);
             }
@@ -313,14 +295,8 @@ public static class FileManager
     {
         try
         {
-            StorageFolder playQueueFolder;
-            try
-            {
-                playQueueFolder = await ApplicationData.Current.LocalFolder.GetFolderAsync(
-                    "PlayQueueData"
-                );
-            }
-            catch
+            var playQueueFolder = await AppStorage.TryGetFolderAsync("PlayQueueData");
+            if (playQueueFolder is null)
             {
                 return ([], []);
             }
@@ -360,14 +336,8 @@ public static class FileManager
     {
         try
         {
-            StorageFolder playlistFolder;
-            try
-            {
-                playlistFolder = await ApplicationData.Current.LocalFolder.GetFolderAsync(
-                    "PlaylistData"
-                );
-            }
-            catch
+            var playlistFolder = await AppStorage.TryGetFolderAsync("PlaylistData");
+            if (playlistFolder is null)
             {
                 return await LoadPlaylistDataFromM3u8Async();
             }
@@ -395,14 +365,8 @@ public static class FileManager
     {
         try
         {
-            StorageFolder playlistFolder;
-            try
-            {
-                playlistFolder = await ApplicationData.Current.LocalFolder.GetFolderAsync(
-                    "PlaylistM3u8Data"
-                );
-            }
-            catch
+            var playlistFolder = await AppStorage.TryGetFolderAsync("PlaylistM3u8Data");
+            if (playlistFolder is null)
             {
                 return [];
             }

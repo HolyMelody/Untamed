@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -118,10 +118,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppDisplayName" xml:space="preserve">
-    <value>无羁 音乐播放器</value>
+    <value>Sampan Music 飞舟</value>
   </data>
   <data name="AppDescription" xml:space="preserve">
-    <value>无羁 音乐播放器</value>
+    <value>Sampan Music 飞舟</value>
   </data>
   <data name="Shell_MusicLibrary.Content" xml:space="preserve">
     <value>音乐库</value>
@@ -163,7 +163,7 @@
     <value>将此文件夹添加到 音乐</value>
   </data>
   <data name="Settings_AboutDescription.Description" xml:space="preserve">
-    <value>© 2026 Untamed Corporation。保留所有权利。</value>
+    <value>© 2026 Sampan Music。保留所有权利。</value>
   </data>
   <data name="Settings_Library.Text" xml:space="preserve">
     <value>库</value>
@@ -233,9 +233,6 @@
   </data>
   <data name="Settings_ReIndex.Text" xml:space="preserve">
     <value>如果看不到库位置中的所有媒体，可以立即重新索引库。</value>
-  </data>
-  <data name="Shell_Search.PlaceholderText" xml:space="preserve">
-    <value>搜索 (敬请期待)</value>
   </data>
   <data name="PlayBar_Property.Text" xml:space="preserve">
     <value>属性</value>
@@ -601,16 +598,16 @@
     <value>窗口背景颜色</value>
   </data>
   <data name="Shell_Home.Content" xml:space="preserve">
-    <value>主页</value>
+    <value>首页</value>
   </data>
   <data name="Shell_Home1.Text" xml:space="preserve">
-    <value>主页</value>
+    <value>首页</value>
   </data>
   <data name="Shell_Home.ToolTipService.ToolTip" xml:space="preserve">
     <value>主页 (Ctrl+Shift+F)</value>
   </data>
   <data name="Home_SearchOnlineSongs.PlaceholderText" xml:space="preserve">
-    <value>搜索在线内容</value>
+    <value>载着我到山河间穿行</value>
   </data>
   <data name="Settings_LuminosityOpacity.Header" xml:space="preserve">
     <value>不透明度</value>
@@ -844,7 +841,7 @@
     <value>源代码</value>
   </data>
   <data name="Settings_Thanks.Header" xml:space="preserve">
-    <value>感谢 墨香铜臭 赋予本软件生命</value>
+    <value>原作者 LingCore · 源自上游 Untamed Music Player</value>
   </data>
   <data name="OnlineSongs_Download.Text" xml:space="preserve">
     <value>下载</value>
@@ -1024,7 +1021,7 @@
     <value>中国大陆以外的用户可能无法访问此乐库。</value>
   </data>
   <data name="Home_LibraryNotOpen.Text" xml:space="preserve">
-    <value>此乐库暂未开放，敬请期待</value>
+    <value>这个音源位置还是空的</value>
   </data>
   <data name="Lyric_SpeedUpLyric.ToolTipService.ToolTip" xml:space="preserve">
     <value>歌词提前 0.3 秒</value>
@@ -1062,4 +1059,9 @@
   <data name="Settings_LyricPageNotCurrentFontSize.Header" xml:space="preserve">
     <value>普通歌词字号</value>
   </data>
-</root>
+  <data name="Shell_Search.Content" xml:space="preserve">
+    <value>在线搜索</value>
+  </data>
+  <data name="Shell_Search.ToolTipService.ToolTip" xml:space="preserve">
+    <value>在线搜索 (Ctrl+E)</value>
+  </data></root>

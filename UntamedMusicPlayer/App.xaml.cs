@@ -80,6 +80,7 @@ public sealed partial class App : Application
                     services.AddSingleton<CloudMusicApiService>();
                     services.AddSingleton<AggregatorClient>();
                     services.AddSingleton<SourceSlotService>();
+                    services.AddSingleton<RecentPlayService>();
 
                     // Views and ViewModels
                     services.AddTransient<MainViewModel>();
@@ -88,6 +89,7 @@ public sealed partial class App : Application
                     services.AddTransient<SettingsViewModel>();
                     services.AddTransient<SourceSettingsViewModel>();
                     services.AddTransient<HomeViewModel>();
+                    services.AddTransient<SearchViewModel>();
                     services.AddTransient<MusicLibraryViewModel>();
                     services.AddTransient<PlayQueueViewModel>();
                     services.AddSingleton<PlayListsViewModel>();

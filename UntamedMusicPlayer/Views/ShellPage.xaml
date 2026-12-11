@@ -43,15 +43,6 @@
                             Loaded="NavigationViewControl_Loaded"
                             PaneDisplayMode="Auto"
                             SelectedItem="{x:Bind ViewModel.SelectedItem, Mode=OneWay}">
-                <NavigationView.AutoSuggestBox>
-                    <AutoSuggestBox x:Uid="Shell_Search"
-                                    AccessKey="NE" AutomationProperties.Name="Search"
-                                    QueryIcon="Find" ToolTipService.ToolTip="Ctrl+E">
-                        <AutoSuggestBox.KeyboardAccelerators>
-                            <KeyboardAccelerator Key="E" Modifiers="Control"/>
-                        </AutoSuggestBox.KeyboardAccelerators>
-                    </AutoSuggestBox>
-                </NavigationView.AutoSuggestBox>
                 <NavigationView.MenuItems>
                     <NavigationViewItem x:Uid="Shell_Home"
                                         AccessKey="NO"
@@ -60,6 +51,15 @@
                                         Tag="HomePage">
                         <NavigationViewItem.KeyboardAccelerators>
                             <KeyboardAccelerator Key="F" Modifiers="Control,Shift"/>
+                        </NavigationViewItem.KeyboardAccelerators>
+                    </NavigationViewItem>
+                    <NavigationViewItem x:Name="SearchNavItem" x:Uid="Shell_Search"
+                                        AccessKey="NE"
+                                        Icon="{ui:FontIcon FontFamily={StaticResource UntamedFontFamily},
+                                                           Glyph=&#xE721;}"
+                                        Tag="SearchPage">
+                        <NavigationViewItem.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="E" Modifiers="Control"/>
                         </NavigationViewItem.KeyboardAccelerators>
                     </NavigationViewItem>
                     <NavigationViewItem x:Uid="Shell_MusicLibrary"

@@ -248,7 +248,7 @@ public sealed partial class PlaylistInfo
     {
         if (
             CoverPaths.Count > 0
-            && Path.Combine(ApplicationData.Current.LocalFolder.Path, "PlaylistCover")
+            && AppStorage.GetFolderPath("PlaylistCover")
                 == Path.GetDirectoryName(CoverPaths[0])
             && Data.SupportedCoverTypes.Contains(Path.GetExtension(CoverPaths[0]).ToLower())
         )
@@ -272,7 +272,7 @@ public sealed partial class PlaylistInfo
         if (
             IsCoverEdited
             && CoverPaths.Count > 0
-            && Path.Combine(ApplicationData.Current.LocalFolder.Path, "PlaylistCover")
+            && AppStorage.GetFolderPath("PlaylistCover")
                 == Path.GetDirectoryName(CoverPaths[0])
             && Data.SupportedCoverTypes.Contains(Path.GetExtension(CoverPaths[0]).ToLower())
         )
@@ -324,3 +324,4 @@ public sealed partial class IndexedPlaylistSong
         CoverPathIndex = coverPathIndex;
     }
 }
+

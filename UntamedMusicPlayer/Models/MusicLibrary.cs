@@ -90,9 +90,14 @@ public sealed partial class MusicLibrary : ObservableRecipient
     public async void LoadFoldersAsync()
     {
         await _librarySemaphore.WaitAsync(); // 防止本函数未执行完就执行 LoadLibraryAsync
-        var folderPaths = await ApplicationData.Current.LocalFolder.ReadAsync<List<string>>(
-            "MusicFolders"
-        );
+        var libraryFolder = await AppStorage.TryGetFolderAsync("LibraryData");
+        if (libraryFolder is null)
+        {
+            Data.SettingsViewModel?.EmptyFolderMessageVisibility = Visibility.Visible;
+            _librarySemaphore.Release();
+            return;
+        }
+        var folderPaths = await libraryFolder.ReadAsync<List<string>>("MusicFolders");
         if (folderPaths is not null)
         {
             foreach (var path in folderPaths)

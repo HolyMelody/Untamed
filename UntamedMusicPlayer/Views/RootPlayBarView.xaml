@@ -9,10 +9,11 @@
              xmlns:ui="using:CommunityToolkit.WinUI"
              mc:Ignorable="d">
 
+    <!--  播放条总高 98：30 的进度行 + 68 的信息/控制行，内部所有元素都不超出这个高度  -->
     <Grid x:Name="RootGrid"
-          ColumnSpacing="10" KeyTipPlacementMode="Top">
+          ColumnSpacing="8" KeyTipPlacementMode="Top">
         <Grid.RowDefinitions>
-            <RowDefinition Height="32"/>
+            <RowDefinition Height="30"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
@@ -27,7 +28,7 @@
                         <AdaptiveTrigger MinWindowWidth="0"/>
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="RootGrid.ColumnSpacing" Value="5"/>
+                        <Setter Target="RootGrid.ColumnSpacing" Value="4"/>
                         <Setter Target="ShuffleMenu.Visibility" Value="Visible"/>
                         <Setter Target="RepeatMenu.Visibility" Value="Visible"/>
                         <Setter Target="SkipBackButton.Visibility" Value="Collapsed"/>
@@ -73,7 +74,13 @@
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <!--  进度条  -->
+        <!--  一条发丝线，把播放条与页面分开  -->
+        <Border Grid.Row="0" Grid.ColumnSpan="3"
+                Height="1" VerticalAlignment="Top"
+                Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                Opacity="0.7"/>
+
+        <!--  进度条：极细的一行，左右各一个小时间  -->
         <Grid Grid.Row="0" Grid.ColumnSpan="3">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
@@ -84,13 +91,15 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Row="0" Grid.Column="0"
-                       Margin="16,0,0,0" HorizontalAlignment="Left"
+                       Margin="18,0,0,0" HorizontalAlignment="Left"
                        VerticalAlignment="Center"
-                       FontSize="12"
+                       FontSize="11"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Text="{x:Bind GetCurrent(model:Data.PlayState.CurrentPlayingTime), Mode=OneWay}"/>
             <Slider x:Name="ProgressSlider" x:Uid="PlayBar_Seek"
                     Grid.Row="0" Grid.Column="1"
-                    Margin="27,0,27,0" Padding="-4"
+                    Height="24"
+                    Margin="26,0,26,0" Padding="-8"
                     VerticalAlignment="Center"
                     AccessKey="S"
                     IsEnabled="{x:Bind ViewModel.Availability, Mode=OneWay}"
@@ -100,22 +109,26 @@
                     Visibility="{x:Bind GetSliderVisibility(model:Data.PlayState.PlayState), Mode=OneWay}"
                     Value="{x:Bind GetPositionPercentage(model:Data.PlayState.CurrentPlayingTime, model:Data.PlayState.TotalPlayingTime), Mode=OneWay}"/>
             <ProgressBar Grid.Row="0" Grid.Column="1"
-                         Margin="23,0,23,0"
+                         Height="2"
+                         Margin="26,0,26,0"
+                         VerticalAlignment="Center"
                          IsIndeterminate="True" ShowError="False"
                          ShowPaused="False"
                          Visibility="{x:Bind GetProgressVisibility(model:Data.PlayState.PlayState), Mode=OneWay}"/>
             <TextBlock Grid.Row="0" Grid.Column="2"
-                       Margin="0,0,16,0" HorizontalAlignment="Right"
+                       Margin="0,0,18,0" HorizontalAlignment="Right"
                        VerticalAlignment="Center"
-                       FontSize="12"
+                       FontSize="11"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                        Text="{x:Bind GetRemaining(model:Data.PlayState.CurrentPlayingTime, model:Data.PlayState.TotalPlayingTime), Mode=OneWay}"/>
         </Grid>
 
-        <!--  歌曲信息  -->
+        <!--  歌曲信息：小封面 + 曲名 / 艺术家，整块高度锁在 66 内  -->
         <Button x:Uid="PlayBar_NowPlaying"
                 Grid.Row="1" Grid.Column="0"
-                Height="80" MinWidth="162"
-                Margin="3,0,0,2" HorizontalAlignment="Left"
+                Height="66" MinWidth="0"
+                Margin="14,0,0,0" Padding="0"
+                HorizontalAlignment="Left" VerticalAlignment="Center"
                 AccessKey="Z"
                 AutomationProperties.HelpText="{x:Bind model:Data.PlayState.CurrentSong.ArtistAndAlbumStr, Mode=OneWay}"
                 AutomationProperties.Name="{x:Bind model:Data.PlayState.CurrentSong.Title, Mode=OneWay}"
@@ -174,14 +187,14 @@
                     <RepositionThemeTransition IsStaggeringEnabled="False"/>
                 </Grid.ChildrenTransitions>
                 <Border x:Name="CoverBorder"
-                        Width="70" Height="70"
-                        Margin="4,0,0,0" Padding="0"
-                        HorizontalAlignment="Left"
-                        CornerRadius="3"
+                        Width="46" Height="46"
+                        Padding="0"
+                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                        CornerRadius="2"
                         Visibility="{x:Bind GetNotDetailedVisibility(ViewModel.IsDetail), Mode=OneWay}">
                     <Canvas>
                         <Image x:Name="ControllerCover"
-                               Width="70" Height="70"
+                               Width="46" Height="46"
                                HorizontalAlignment="Left"
                                VerticalAlignment="Center"
                                Canvas.ZIndex="1" Stretch="UniformToFill">
@@ -189,12 +202,12 @@
                                 <helper:FadeImageBehavior Source="{x:Bind model:Data.PlayState.CurrentSong.Cover, Mode=OneWay}" Duration="0:0:0.45"/>
                             </interactivity:Interaction.Behaviors>
                         </Image>
-                        <Grid Width="70" Height="70"
+                        <Grid Width="46" Height="46"
                               Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"
                               Canvas.ZIndex="0">
                             <FontIcon Canvas.ZIndex="0"
                                       FontFamily="{StaticResource UntamedFontFamily}"
-                                      FontSize="25"
+                                      FontSize="18"
                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                       Glyph="&#xE940;"/>
                         </Grid>
@@ -202,36 +215,34 @@
                 </Border>
                 <Grid x:Name="TextGrid"
                       Grid.Column="1"
+                      MaxHeight="62"
+                      Margin="12,0,8,0"
                       VerticalAlignment="Center">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.RowSpan="2" Grid.Column="0"
-                               Width="4"
-                               Visibility="{x:Bind GetNotDetailedVisibility(ViewModel.IsDetail), Mode=OneWay}"/>
                     <TextBlock x:Name="SongTitleTextBlock"
-                               Grid.Row="0" Grid.Column="1"
-                               Margin="{x:Bind GetSongTitleMargin(model:Data.PlayState.CurrentSong.ArtistAndAlbumStr), Mode=OneWay}"
-                               FontSize="20" FontWeight="SemiBold"
+                               Grid.Row="0" Grid.Column="0"
+                               FontSize="15" FontWeight="SemiBold"
                                Text="{x:Bind model:Data.PlayState.CurrentSong.Title, Mode=OneWay}"
                                TextTrimming="CharacterEllipsis"
                                TextWrapping="NoWrap"/>
                     <TextBlock x:Name="ArtistAndAlbumTextBlock"
-                               Grid.Row="1" Grid.Column="1"
-                               Margin="12,0,4,0"
+                               Grid.Row="1" Grid.Column="0"
+                               Margin="0,2,0,0"
+                               FontSize="12"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                Text="{x:Bind model:Data.PlayState.CurrentSong.ArtistAndAlbumStr, Mode=OneWay}"
                                TextTrimming="CharacterEllipsis"
                                TextWrapping="NoWrap"
                                Visibility="{x:Bind GetArtistAndAlbumStrVisibility(model:Data.PlayState.CurrentSong), Mode=OneWay}"/>
-                    <TextBlock Grid.RowSpan="2" Grid.Column="2"
-                               Width="8"
+                    <TextBlock Grid.RowSpan="2" Grid.Column="1"
+                               Width="0"
                                Visibility="{x:Bind ViewModel.IsDetail, Mode=OneWay}"/>
                 </Grid>
             </Grid>
@@ -240,8 +251,8 @@
         <!--  播放控制  -->
         <StackPanel x:Name="PlayStackPanel"
                     Grid.Row="1" Grid.Column="1"
-                    HorizontalAlignment="Center"
-                    Orientation="Horizontal" Spacing="7">
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Orientation="Horizontal" Spacing="6">
             <!--  随机播放  -->
             <Button x:Name="ShuffleButton"
                     AccessKey="H"
@@ -253,7 +264,7 @@
                     <KeyboardAccelerator Key="H" Modifiers="Control"/>
                 </Button.KeyboardAccelerators>
                 <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                          FontSize="16"
+                          FontSize="15"
                           Glyph="{x:Bind GetShuffleModeIcon(model:Data.PlayState.ShuffleMode), Mode=OneWay}"/>
             </Button>
 
@@ -267,7 +278,7 @@
                     <KeyboardAccelerator Key="B" Modifiers="Control"/>
                 </Button.KeyboardAccelerators>
                 <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                          FontSize="16" Glyph="&#xE622;"/>
+                          FontSize="16" Glyph="&#xE892;"/>
             </Button>
 
             <!--  快退10s  -->
@@ -285,8 +296,8 @@
             </Button>
 
             <!--  播放/暂停  -->
-            <Button Width="50" Height="50"
-                    AccessKey="P" BorderThickness="4"
+            <Button Width="40" Height="40"
+                    AccessKey="P" BorderThickness="3"
                     Click="{x:Bind model:Data.MusicPlayer.PlayPauseUpdate}"
                     IsEnabled="{x:Bind ViewModel.Availability, Mode=OneWay}"
                     Style="{StaticResource PlayButtonStyle}"
@@ -296,7 +307,7 @@
                     <KeyboardAccelerator Key="P" Modifiers="Control"/>
                 </Button.KeyboardAccelerators>
                 <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                          FontSize="22"
+                          FontSize="18"
                           Glyph="{x:Bind GetPlayPauseIcon(model:Data.PlayState.PlayState), Mode=OneWay}"/>
             </Button>
 
@@ -324,7 +335,7 @@
                     <KeyboardAccelerator Key="F" Modifiers="Control"/>
                 </Button.KeyboardAccelerators>
                 <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                          FontSize="16" Glyph="&#xE623;"/>
+                          FontSize="16" Glyph="&#xE893;"/>
             </Button>
 
             <!--  循环播放  -->
@@ -337,18 +348,19 @@
                     <KeyboardAccelerator Key="T" Modifiers="Control"/>
                 </Button.KeyboardAccelerators>
                 <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                          FontSize="16"
+                          FontSize="15"
                           Glyph="{x:Bind GetRepeatModeIcon(model:Data.PlayState.RepeatMode), Mode=OneWay}"/>
             </Button>
         </StackPanel>
 
         <!--  其他控制  -->
         <StackPanel Grid.Row="1" Grid.Column="2"
-                    Margin="0,0,4,0" HorizontalAlignment="Right"
-                    Orientation="Horizontal" Spacing="7">
+                    Margin="0,0,16,0"
+                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Orientation="Horizontal" Spacing="4">
 
             <StackPanel x:Name="RightControlStackPanel"
-                        Orientation="Horizontal" Spacing="7">
+                        Orientation="Horizontal" Spacing="4">
                 <!--  上一曲  -->
                 <Button x:Uid="PlayBar_Prev"
                         AccessKey="B"
@@ -359,10 +371,10 @@
                         <KeyboardAccelerator Key="B" Modifiers="Control"/>
                     </Button.KeyboardAccelerators>
                     <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                              FontSize="16" Glyph="&#xE622;"/>
+                              FontSize="16" Glyph="&#xE892;"/>
                 </Button>
                 <!--  播放/暂停  -->
-                <Button Width="37" Height="37"
+                <Button Width="36" Height="36"
                         AccessKey="P" BorderThickness="2"
                         Click="{x:Bind model:Data.MusicPlayer.PlayPauseUpdate}"
                         IsEnabled="{x:Bind ViewModel.Availability, Mode=OneWay}"
@@ -386,7 +398,7 @@
                         <KeyboardAccelerator Key="F" Modifiers="Control"/>
                     </Button.KeyboardAccelerators>
                     <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                              FontSize="16" Glyph="&#xE623;"/>
+                              FontSize="16" Glyph="&#xE893;"/>
                 </Button>
             </StackPanel>
 

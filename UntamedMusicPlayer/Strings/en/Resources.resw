@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -118,10 +118,10 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="AppDisplayName" xml:space="preserve">
-    <value>Untamed Music Player</value>
+    <value>Sampan Music</value>
   </data>
   <data name="AppDescription" xml:space="preserve">
-    <value>Untamed Music Player</value>
+    <value>Sampan Music</value>
   </data>
   <data name="Shell_MusicLibrary.Content" xml:space="preserve">
     <value>Music library</value>
@@ -163,7 +163,7 @@
     <value>Add this folder to Music</value>
   </data>
   <data name="Settings_AboutDescription.Description" xml:space="preserve">
-    <value>© 2026 Untamed Corporation. All rights reserved.</value>
+    <value>© 2026 Sampan Music. All rights reserved.</value>
   </data>
   <data name="Settings_Library.Text" xml:space="preserve">
     <value>Libraries</value>
@@ -233,9 +233,6 @@
   </data>
   <data name="Settings_ReIndex.Text" xml:space="preserve">
     <value>If you're not seeing all the media from your library locations, you can re-index your libraries now.</value>
-  </data>
-  <data name="Shell_Search.PlaceholderText" xml:space="preserve">
-    <value>Search (Coming soon)</value>
   </data>
   <data name="PlayBar_Property.Text" xml:space="preserve">
     <value>Properties</value>
@@ -610,7 +607,7 @@
     <value>Home (Ctrl+Shift+F)</value>
   </data>
   <data name="Home_SearchOnlineSongs.PlaceholderText" xml:space="preserve">
-    <value>Search online content</value>
+    <value>Carrying me across rivers and mountains</value>
   </data>
   <data name="Settings_LuminosityOpacity.Header" xml:space="preserve">
     <value>Luminosity opacity</value>
@@ -844,7 +841,7 @@
     <value>Source Code</value>
   </data>
   <data name="Settings_Thanks.Header" xml:space="preserve">
-    <value>Thanks to MoXiangTongXiu for breathing life into this software</value>
+    <value>Original author LingCore · built upon the upstream Untamed Music Player</value>
   </data>
   <data name="OnlineSongs_Download.Text" xml:space="preserve">
     <value>Download</value>
@@ -1024,7 +1021,7 @@
     <value>Users outside mainland China may not be able to access this music library.</value>
   </data>
   <data name="Home_LibraryNotOpen.Text" xml:space="preserve">
-    <value>This music library is not yet open, please stay tuned</value>
+    <value>This source slot is still empty</value>
   </data>
   <data name="Lyric_SpeedUpLyric.ToolTipService.ToolTip" xml:space="preserve">
     <value>Speed up lyrics by 0.3s</value>
@@ -1062,4 +1059,9 @@
   <data name="Settings_LyricPageNotCurrentFontSize.Header" xml:space="preserve">
     <value>Normal lyric font size</value>
   </data>
-</root>
+  <data name="Shell_Search.Content" xml:space="preserve">
+    <value>Online Search</value>
+  </data>
+  <data name="Shell_Search.ToolTipService.ToolTip" xml:space="preserve">
+    <value>Online search (Ctrl+E)</value>
+  </data></root>

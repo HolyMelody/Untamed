@@ -115,6 +115,7 @@ public static class Data
     public static MainWindow? MainWindow { get; set; }
     public static ShellPage? ShellPage { get; set; }
     public static HomePage? HomePage { get; set; }
+    public static SearchPage? SearchPage { get; set; }
     public static LyricPage? LyricPage { get; set; }
     public static RootPlayBarView? RootPlayBarView { get; set; }
     public static DesktopLyricWindow? DesktopLyricWindow { get; set; }

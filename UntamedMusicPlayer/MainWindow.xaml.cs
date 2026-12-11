@@ -14,6 +14,7 @@ using UntamedMusicPlayer.Contracts.Services;
 using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.Messages;
 using UntamedMusicPlayer.Models;
+using UntamedMusicPlayer.Playback;
 using UntamedMusicPlayer.Services;
 using UntamedMusicPlayer.ViewModels;
 using UntamedMusicPlayer.Views;
@@ -44,6 +45,8 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
     private double _shellFrameMarginAnimationDuration;
     private Point? _lastPointerPosition;
     private const double MOUSE_MOVE_THRESHOLD = 15.0;
+    private const double PLAY_BAR_HEIGHT = 98.0;
+    private string _appTitle = string.Empty;
 
     // 热键 ID
     private const int HOTKEY_ID_VOLUME_UP = 1;
@@ -66,6 +69,11 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
         );
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/AppIcon/Icon.ico"));
         Title = "AppDisplayName".GetLocalized();
+        _appTitle = Title;
+        if (Data.PlayState is not null)
+        {
+            Data.PlayState.PropertyChanged += PlayState_PropertyChanged;
+        }
         ExtendsContentIntoTitleBar = true;
 
         ShellFrame.Navigate(typeof(ShellPage));
@@ -108,8 +116,24 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
         Data.RootPlayBarViewModel?.PropertyChanged += OnRootPlayBarChanged;
     }
 
-    private void OnRootPlayBarChanged(object? sender, PropertyChangedEventArgs e)
+    /// <summary>
+    /// 标题栏跟着正在播放的歌走：曲名 · Sampan Music
+    /// </summary>
+    private void PlayState_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(SharedPlaybackState.CurrentSong))
+        {
+            DispatcherQueue.TryEnqueue(UpdateWindowTitle);
+        }
+    }
+
+    private void UpdateWindowTitle()
+    {
+        var songTitle = Data.PlayState?.CurrentSong?.Title;
+        Title = string.IsNullOrWhiteSpace(songTitle) ? _appTitle : $"{songTitle} · {_appTitle}";
+    }
+
+    private void OnRootPlayBarChanged(object? sender, PropertyChangedEventArgs e)    {
         if (
             Settings.IsAutoHidePlaybackControlBar
             && e.PropertyName
@@ -126,7 +150,7 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
                 RootGrid.PointerMoved -= RootGrid_PointerMoved;
                 if (_isPlayBarHidden)
                 {
-                    AnimateShellFrameBottomMargin(117, 300);
+                    AnimateShellFrameBottomMargin(PLAY_BAR_HEIGHT, 300);
                     AnimatePlayBarVisibility(true, 300);
                     _isPlayBarHidden = false;
                     StopPlayBarTimer();
@@ -171,11 +195,11 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
 
         var height = RootGrid.ActualHeight;
 
-        if (position.Y > height - 117) // 如果鼠标在底部 117 像素范围内
+        if (position.Y > height - PLAY_BAR_HEIGHT)
         {
             if (_isPlayBarHidden)
             {
-                AnimateShellFrameBottomMargin(117, 300);
+                AnimateShellFrameBottomMargin(PLAY_BAR_HEIGHT, 300);
                 AnimatePlayBarVisibility(true, 300);
                 _isPlayBarHidden = false;
             }
@@ -186,8 +210,8 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
             StartPlayBarTimer();
         }
 
-        // 鼠标自动隐藏逻辑：position.Y >= 33 && position.Y <= height - 117
-        if (position.Y >= 33 && position.Y <= height - 117)
+        // 鼠标自动隐藏逻辑：position.Y >= 33 && position.Y <= height - PLAY_BAR_HEIGHT
+        if (position.Y >= 33 && position.Y <= height - PLAY_BAR_HEIGHT)
         {
             StartCursorTimer();
         }
@@ -333,7 +357,7 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
 
     private void AnimatePlayBarVisibility(bool isVisible, double durationMs)
     {
-        var targetY = isVisible ? 0f : 117f;
+        var targetY = isVisible ? 0f : (float)PLAY_BAR_HEIGHT;
         var targetOpacity = isVisible ? 1f : 0f;
 
         _rootPlayBarVisual.StopAnimation("Translation.Y");
@@ -610,6 +634,10 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
             _shellFrameMarginAnimationTimer?.Tick -= ShellFrameMarginAnimationTick;
             _shellFrameMarginAnimationTimer = null;
             Data.RootPlayBarViewModel?.PropertyChanged -= OnRootPlayBarChanged;
+            if (Data.PlayState is not null)
+            {
+                Data.PlayState.PropertyChanged -= PlayState_PropertyChanged;
+            }
         }
         catch (Exception ex)
         {

@@ -35,14 +35,14 @@
         </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
-            <RowDefinition x:Name="PlayBarRow" Height="117"/>
+            <RowDefinition x:Name="PlayBarRow" Height="98"/>
         </Grid.RowDefinitions>
         <Grid x:Name="BackgroundGrid"
               Grid.Row="0" Grid.RowSpan="2"
               Canvas.ZIndex="0"/>
         <Frame x:Name="ShellFrame"
                Grid.Row="0" Grid.RowSpan="2"
-               Margin="0,0,0,117"
+               Margin="0,0,0,98"
                Canvas.ZIndex="1"/>
         <Border x:Name="ShadowTarget"/>
         <InfoBar x:Name="ErrorInfoBar"

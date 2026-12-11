@@ -3,6 +3,7 @@ using UntamedMusicPlayer.Contracts.Models;
 using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.LyricRenderer;
 using UntamedMusicPlayer.Models;
+using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI;
 using UntamedMusicPlayer.Services;
 using Windows.ApplicationModel.ExtendedExecution;
 using Windows.Media;
@@ -38,6 +39,11 @@ public sealed partial class MusicPlayer : IDisposable
     /// 播放失败计数
     /// </summary>
     private byte _failedCount = 0;
+
+    /// <summary>
+    /// 已经为哪首在线歌曲重连过一次
+    /// </summary>
+    private string _retriedOnlinePath = "";
 
     /// <summary>
     /// 播放器共享状态
@@ -108,7 +114,23 @@ public sealed partial class MusicPlayer : IDisposable
     /// </summary>
     private async void HandleSongNotAvailable()
     {
-        _logger.SongPlaybackError(State.CurrentSong!.Title);
+        var song = State.CurrentSong;
+        // 在线歌曲先给一次重连机会: 直链过期就重新解析, 网络抖一下不该当成"文件坏了"
+        if (song is { IsOnline: true } && _retriedOnlinePath != song.Path)
+        {
+            _retriedOnlinePath = song.Path;
+            if (State.CurrentBriefSong is BriefCloudOnlineSongInfo cloud)
+            {
+                cloud.Path = "";
+                State.CurrentSong = await IDetailedSongInfoBase.CreateDetailedSongInfoAsync(cloud);
+            }
+            if (await _audioEngine.LoadSongAsync())
+            {
+                Play();
+                return;
+            }
+        }
+        _logger.SongPlaybackError(song!.Title);
         if (RepeatState.RepeatOne == State.RepeatMode || State.CurrentSong.IsOnline)
         {
             await Stop();
@@ -202,6 +224,9 @@ public sealed partial class MusicPlayer : IDisposable
             songToPlay.Song
         );
         State.PlayQueueIndex = index;
+        _retriedOnlinePath = "";
+        // 记一笔最近听过
+        App.GetService<RecentPlayService>().Record(songToPlay.Song);
         if (!State.CurrentSong.IsPlayAvailable)
         {
             HandleSongNotAvailable();

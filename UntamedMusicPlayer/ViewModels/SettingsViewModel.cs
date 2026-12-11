@@ -460,8 +460,7 @@ public sealed partial class SettingsViewModel
             {
                 await prepareBinTask;
                 var binPath = Path.Combine(
-                    ApplicationData.Current.LocalFolder.Path,
-                    "PlaylistData",
+                    AppStorage.GetFolderPath("PlaylistData"),
                     "Playlists.bin"
                 );
                 var sourceFile = await StorageFile.GetFileFromPathAsync(binPath);
@@ -650,7 +649,7 @@ public sealed partial class SettingsViewModel
     {
         try
         {
-            await ApplicationData.Current.ClearAsync();
+            AppStorage.Clear();
         }
         catch { }
         Microsoft.Windows.AppLifecycle.AppInstance.Restart("--reset-completed");
@@ -697,7 +696,8 @@ public sealed partial class SettingsViewModel
     public static async Task SaveFoldersAsync()
     {
         var folderPaths = Data.MusicLibrary.Folders?.AsValueEnumerable().ToList();
-        await ApplicationData.Current.LocalFolder.SaveAsync("MusicFolders", folderPaths); //	调用 SettingsStorageExtensions 类中的扩展方法 SaveAsync，将 folderPaths 列表保存到名为 "MusicFolders" 的文件中。
+        var libraryFolder = await AppStorage.GetOrCreateFolderAsync("LibraryData");
+        await libraryFolder.SaveAsync("MusicFolders", folderPaths);
     }
 
     private async void SaveSongDownloadLocationAsync(string songDownloadLocation)

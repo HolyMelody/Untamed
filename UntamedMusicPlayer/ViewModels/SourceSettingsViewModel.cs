@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.Services;
@@ -39,7 +39,7 @@ public sealed partial class SourceSettingsViewModel : ObservableObject
         await _service.SaveAsync();
         await _service.TestAsync(index);
         Reload();
-        Data.HomePage?.ApplySourceSlotsAsync();
+        Data.SearchPage?.ApplySourceSlotsAsync();
     }
 
     public async Task ClearAsync(byte index)
@@ -53,13 +53,13 @@ public sealed partial class SourceSettingsViewModel : ObservableObject
         slot.State = SourceSlotState.Unconfigured;
         await _service.SaveAsync();
         Reload();
-        Data.HomePage?.ApplySourceSlotsAsync();
+        Data.SearchPage?.ApplySourceSlotsAsync();
     }
 
     public async Task SaveAsync()
     {
         await _service.SaveAsync();
         Reload();
-        Data.HomePage?.ApplySourceSlotsAsync();
+        Data.SearchPage?.ApplySourceSlotsAsync();
     }
 }

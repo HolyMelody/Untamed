@@ -133,11 +133,7 @@ public sealed partial class ImportPlaylistDialog
             {
                 return;
             }
-            var localFolder = ApplicationData.Current.LocalFolder;
-            var playlistCoverFolder = await localFolder.CreateFolderAsync(
-                "PlaylistCover",
-                CreationCollisionOption.OpenIfExists
-            );
+            var playlistCoverFolder = await AppStorage.GetOrCreateFolderAsync("PlaylistCover");
             var extension = Path.GetExtension(file.Path);
             var newFileName = $"{Guid.CreateVersion7()}{extension}";
             var targetFile = await playlistCoverFolder.CreateFileAsync(

@@ -17,8 +17,8 @@
 	<mp:PhoneIdentity PhoneProductId="4b2c875e-db2d-4ef4-938e-760bd94fe9a8" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
 	<Properties>
-		<DisplayName>无羁 音乐播放器</DisplayName>
-		<PublisherDisplayName>蓝忘机</PublisherDisplayName>
+		<DisplayName>Sampan Music</DisplayName>
+		<PublisherDisplayName>HolyMelody</PublisherDisplayName>
 		<Logo>Assets\AppIcon\StoreLogo.png</Logo>
 	</Properties>
 

@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.Messaging;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -86,10 +86,12 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
         {
             var pageToNavigate = ViewModel.CurrentPage switch
             {
-                nameof(HomePage)
+                nameof(HomePage) => nameof(HomePage),
+
+                nameof(SearchPage)
                 or nameof(OnlineAlbumDetailPage)
                 or nameof(OnlineArtistDetailPage)
-                or nameof(OnlinePlayListDetailPage) => nameof(HomePage),
+                or nameof(OnlinePlayListDetailPage) => nameof(SearchPage),
 
                 nameof(MusicLibraryPage)
                 or nameof(LocalAlbumDetailPage)
@@ -166,6 +168,7 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
             var pageToNavigate = tag switch
             {
                 nameof(HomePage) => typeof(HomePage),
+                nameof(SearchPage) => typeof(SearchPage),
                 nameof(MusicLibraryPage) => typeof(MusicLibraryPage),
                 nameof(PlayQueuePage) => typeof(PlayQueuePage),
                 nameof(PlayListsPage) => typeof(PlayListsPage),
@@ -188,6 +191,7 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
         var pageToNavigate = destPage switch
         {
             nameof(HomePage) => typeof(HomePage),
+            nameof(SearchPage) => typeof(SearchPage),
             nameof(MusicLibraryPage) => typeof(MusicLibraryPage),
             nameof(PlayQueuePage) => typeof(PlayQueuePage),
             nameof(PlayListsPage) => typeof(PlayListsPage),

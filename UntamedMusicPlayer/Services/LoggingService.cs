@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
+using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.Messages;
 using Windows.Storage;
 using ZLogger;
@@ -94,20 +95,8 @@ public static class LoggingService
     /// </summary>
     public static string GetLogFolderPath()
     {
-        try
-        {
-            // 尝试使用应用数据文件夹
-            var localFolder = ApplicationData.Current.LocalFolder.Path;
-            return Path.Combine(localFolder, "Logs");
-        }
-        catch
-        {
-            // 回退到用户本地应用数据文件夹
-            var localAppData = Environment.GetFolderPath(
-                Environment.SpecialFolder.LocalApplicationData
-            );
-            return Path.Combine(localAppData, "UntamedMusicPlayer", "Logs");
-        }
+        // 打包与直跑 exe 两种情况都要能落地
+        return Path.Combine(AppStorage.RootPath, "Logs");
     }
 
     /// <summary>

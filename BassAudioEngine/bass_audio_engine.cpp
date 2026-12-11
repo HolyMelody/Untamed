@@ -154,12 +154,34 @@ namespace
 	// Stream creation helpers
 	// -----------------------------------------------------------------
 
+	[[nodiscard]] std::string WideToUtf8(const wchar_t *text)
+	{
+		if (text == nullptr || *text == L'\0')
+		{
+			return {};
+		}
+		const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+		if (size <= 0)
+		{
+			return {};
+		}
+		std::string result(static_cast<size_t>(size - 1), '\0');
+		WideCharToMultiByte(CP_UTF8, 0, text, -1, result.data(), size, nullptr, nullptr);
+		return result;
+	}
+
 	[[nodiscard]] HSTREAM CreateMainStream(const wchar_t *path, BOOL isOnline)
 	{
 		if (isOnline)
 		{
-			constexpr DWORD streamFlags = BASS_UNICODE | BASS_SAMPLE_FLOAT | BASS_STREAM_DECODE;
-			return BASS_StreamCreateURL(reinterpret_cast<const char *>(path), 0, streamFlags, nullptr, nullptr);
+			// BASS_StreamCreateURL 只收 UTF-8 的 char*, 这里必须转换, 不能把 wchar_t* 强转过去
+			const std::string url = WideToUtf8(path);
+			if (url.empty())
+			{
+				return 0;
+			}
+			constexpr DWORD streamFlags = BASS_SAMPLE_FLOAT | BASS_STREAM_DECODE;
+			return BASS_StreamCreateURL(url.c_str(), 0, streamFlags, nullptr, nullptr);
 		}
 
 		constexpr DWORD streamFlags = BASS_UNICODE | BASS_SAMPLE_FLOAT | BASS_ASYNCFILE | BASS_STREAM_DECODE;

@@ -46,12 +46,19 @@ public sealed partial class ShellViewModel : ObservableObject
         if (
             CurrentPage
             is nameof(HomePage)
+        )
+        {
+            SelectedItem = navView.MenuItems[0];
+        }
+        else if (
+            CurrentPage
+            is nameof(SearchPage)
                 or nameof(OnlineAlbumDetailPage)
                 or nameof(OnlineArtistDetailPage)
                 or nameof(OnlinePlayListDetailPage)
         )
         {
-            SelectedItem = navView.MenuItems[0];
+            SelectedItem = navView.MenuItems[1];
         }
         else if (
             CurrentPage
@@ -60,19 +67,19 @@ public sealed partial class ShellViewModel : ObservableObject
                 or nameof(LocalArtistDetailPage)
         )
         {
-            SelectedItem = navView.MenuItems[1];
+            SelectedItem = navView.MenuItems[2];
         }
         else if (CurrentPage is nameof(PlayQueuePage))
         {
-            SelectedItem = navView.MenuItems[3];
+            SelectedItem = navView.MenuItems[4];
         }
         else if (CurrentPage is nameof(PlayListsPage))
         {
-            SelectedItem = navView.MenuItems[4];
+            SelectedItem = navView.MenuItems[5];
         }
         else if (CurrentPage is nameof(PlayListDetailPage))
         {
-            var playlistsNavItem = navView.MenuItems[4] as NavigationViewItem;
+            var playlistsNavItem = navView.MenuItems[5] as NavigationViewItem;
             var playlistSubItem = playlistsNavItem!
                 .MenuItems.AsValueEnumerable()
                 .Cast<NavigationViewItem>()

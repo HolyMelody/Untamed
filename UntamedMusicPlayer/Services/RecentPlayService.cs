@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.Logging;
 using UntamedMusicPlayer.Contracts.Models;
 using UntamedMusicPlayer.Contracts.Services;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI;
 using ZLinq;
+using ZLogger;
 
 namespace UntamedMusicPlayer.Services;
 
@@ -15,6 +17,8 @@ public sealed partial class RecentPlayService : ObservableObject
 {
     private const string _settingKey = "RecentPlaySongs";
     private const int _maxCount = 12;
+
+    private static readonly ILogger _logger = LoggingService.CreateLogger<RecentPlayService>();
 
     private readonly ILocalSettingsService _localSettingsService =
         App.GetService<ILocalSettingsService>();
@@ -64,7 +68,10 @@ public sealed partial class RecentPlayService : ObservableObject
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logger.ZLogError(ex, $"读取最近听过失败");
+        }
     }
 
     /// <summary>
@@ -179,6 +186,9 @@ public sealed partial class RecentPlayService : ObservableObject
                 .ToList();
             await _localSettingsService.SaveSettingAsync(_settingKey, records);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            _logger.ZLogError(ex, $"保存最近听过失败");
+        }
     }
 }

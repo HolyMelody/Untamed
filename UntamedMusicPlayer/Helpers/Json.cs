@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI;
+using UntamedMusicPlayer.Services;
 using Windows.UI;
 
 namespace UntamedMusicPlayer.Helpers;
@@ -24,11 +25,13 @@ namespace UntamedMusicPlayer.Helpers;
 [JsonSerializable(typeof(BriefLocalSongInfo))]
 [JsonSerializable(typeof(BriefUnknownSongInfo))]
 [JsonSerializable(typeof(BriefCloudOnlineSongInfo))]
-[JsonSerializable(typeof(IDictionary<string, object>))]
-[JsonSerializable(typeof(Dictionary<string, object>))]
+[JsonSerializable(typeof(IDictionary<string, string>))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(JsonElement))]
 [JsonSerializable(typeof(SourceSlotConfig))]
 [JsonSerializable(typeof(List<SourceSlotConfig>))]
+[JsonSerializable(typeof(RecentPlayService.RecentPlayRecord))]
+[JsonSerializable(typeof(List<RecentPlayService.RecentPlayRecord>))]
 public sealed partial class JsonContext : JsonSerializerContext;
 
 public static class Json

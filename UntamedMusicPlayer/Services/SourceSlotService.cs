@@ -13,6 +13,13 @@ public sealed class SourceSlotService
     private const string _settingKey = "OnlineSourceSlots";
     private const string _defaultNeteaseName = "网易云";
 
+    /// <summary>
+    /// 第二个位置默认就指向 dl.74520.xyz 的 OpenSubsonic 接口, 免得每次重装或重置后又得重新填地址和用户名
+    /// </summary>
+    private const string _seedName = "DL 无损";
+    private const string _seedBaseUrl = "https://dl.74520.xyz/";
+    private const string _seedUserName = "HolyMelody";
+
     private readonly ILocalSettingsService _settings;
     private readonly AggregatorClient _client;
 
@@ -37,6 +44,32 @@ public sealed class SourceSlotService
         _isLoaded = true;
         var stored = await _settings.ReadSettingAsync<List<SourceSlotConfig>>(_settingKey);
         Slots = Normalize(stored);
+        // 启动时把"填了但没测过"的位置自己测一遍, 免得每次都要手动点
+        _ = Task.Run(ProbeUnprobedAsync);
+    }
+
+    private async Task ProbeUnprobedAsync()
+    {
+        var changed = false;
+        foreach (
+            var slot in Slots.Where(t =>
+                t.Index > 0 && t.IsConfigured && t.State == SourceSlotState.Unprobed
+            )
+        )
+        {
+            slot.State = await _client.ProbeAsync(
+                slot.BaseUrl,
+                slot.Cookie,
+                slot.UserName,
+                slot.Token
+            );
+            changed = true;
+        }
+        if (changed)
+        {
+            await _settings.SaveSettingAsync(_settingKey, Slots);
+            Changed?.Invoke();
+        }
     }
 
     private static List<SourceSlotConfig> Normalize(List<SourceSlotConfig>? stored)
@@ -60,7 +93,19 @@ public sealed class SourceSlotService
             }
             if (existing is null)
             {
-                result.Add(new SourceSlotConfig { Index = i });
+                result.Add(
+                    i == 1
+                        ? new SourceSlotConfig
+                        {
+                            Index = i,
+                            Name = _seedName,
+                            BaseUrl = _seedBaseUrl,
+                            UserName = _seedUserName,
+                            IsEnabled = true,
+                            State = SourceSlotState.Unprobed,
+                        }
+                        : new SourceSlotConfig { Index = i }
+                );
                 continue;
             }
             existing.Index = i;

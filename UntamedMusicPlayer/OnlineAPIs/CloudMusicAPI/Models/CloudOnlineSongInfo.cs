@@ -348,7 +348,9 @@ public sealed class DetailedCloudOnlineSongInfo : BriefCloudOnlineSongInfo, IDet
                     info.Title,
                     info.ArtistsStr,
                     info.Album,
-                    info.AggregatorCoverUrl
+                    info.AggregatorCoverUrl,
+                    config.UserName,
+                    config.Token
                 )
                 : info.Path;
             if (string.IsNullOrWhiteSpace(url))

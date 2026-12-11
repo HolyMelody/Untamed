@@ -69,6 +69,8 @@ public sealed class SourceSlotService
                 : existing.Name.Trim();
             existing.BaseUrl = (existing.BaseUrl ?? "").Trim();
             existing.Cookie ??= "";
+            existing.UserName = (existing.UserName ?? "").Trim();
+            existing.Token = (existing.Token ?? "").Trim();
             existing.State = existing.IsConfigured
                 ? SourceSlotState.Unprobed
                 : SourceSlotState.Unconfigured;
@@ -140,7 +142,12 @@ public sealed class SourceSlotService
             Changed?.Invoke();
             return slot.State;
         }
-        slot.State = await _client.ProbeAsync(slot.BaseUrl, slot.Cookie);
+        slot.State = await _client.ProbeAsync(
+            slot.BaseUrl,
+            slot.Cookie,
+            slot.UserName,
+            slot.Token
+        );
         await SaveAsync();
         return slot.State;
     }

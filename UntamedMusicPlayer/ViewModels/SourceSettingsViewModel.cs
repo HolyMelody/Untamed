@@ -48,6 +48,8 @@ public sealed partial class SourceSettingsViewModel : ObservableObject
         slot.Name = "";
         slot.BaseUrl = "";
         slot.Cookie = "";
+        slot.UserName = "";
+        slot.Token = "";
         slot.State = SourceSlotState.Unconfigured;
         await _service.SaveAsync();
         Reload();

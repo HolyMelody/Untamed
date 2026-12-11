@@ -29,7 +29,15 @@ public static class AggregatorSongSearchHelper
         list.KeyWords = keyWords;
 
         var client = App.GetService<AggregatorClient>();
-        var songs = await client.SearchAsync(config.BaseUrl, config.Cookie, keyWords, Limit, 1);
+        var songs = await client.SearchAsync(
+            config.BaseUrl,
+            config.Cookie,
+            keyWords,
+            Limit,
+            1,
+            config.UserName,
+            config.Token
+        );
         list.SongCount = songs.Count;
 
         foreach (var song in songs)

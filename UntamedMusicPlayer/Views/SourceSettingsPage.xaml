@@ -17,7 +17,7 @@
                 <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                            Style="{StaticResource BodyTextBlockStyle}"
                            TextWrapping="Wrap">
-                    第一个位置是内置网易云，固定不可改。下面 5 个位置留给你自己找的聚合站点：填上地址就行，需要登录的站点再补一个 Cookie。填了几个，首页那排就显示几个。
+                    第一个位置是内置网易云，固定不可改。下面 5 个位置留给你自己找的聚合站点：填上地址就行；要登录的站点补 Cookie；给了用户名和专属 Token 的站点会自动走 Subsonic 协议，那是更稳的一条路。填了几个，首页那排就显示几个。
                 </TextBlock>
             </StackPanel>
 
@@ -96,6 +96,26 @@
                                          TextWrapping="Wrap"
                                          Height="72"
                                          PlaceholderText="留空表示匿名访问；填了只有本机使用"/>
+
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Header="用户名（可选）"
+                                             Text="{x:Bind UserName, Mode=TwoWay}"
+                                             PlaceholderText="站点给你的用户名"/>
+                                    <TextBox Grid.Column="1"
+                                             Header="专属 Token（可选）"
+                                             Text="{x:Bind Token, Mode=TwoWay}"
+                                             PlaceholderText="sub_ 开头那串"
+                                             FontFamily="Consolas"/>
+                                </Grid>
+
+                                <TextBlock Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                           Style="{StaticResource CaptionTextBlockStyle}"
+                                           TextWrapping="Wrap"
+                                           Text="用户名和 Token 同时填了，就按 Subsonic 协议直连：不用 Cookie，不怕被踢下线，还能取到无损 FLAC。"/>
 
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button Content="保存并测试"

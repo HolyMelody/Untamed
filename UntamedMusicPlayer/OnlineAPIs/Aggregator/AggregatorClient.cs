@@ -67,9 +67,15 @@ public sealed class AggregatorClient
         string cookie,
         string keyWords,
         int limit = 30,
-        int page = 1
+        int page = 1,
+        string userName = "",
+        string token = ""
     )
     {
+        if (IsSubsonic(userName, token))
+        {
+            return await SearchSubsonicAsync(baseUrl, userName, token, keyWords, limit);
+        }
         var result = new List<AggregatorSong>();
         var encoded = Uri.EscapeDataString(keyWords);
         foreach (var pattern in _searchPaths)
@@ -108,7 +114,9 @@ public sealed class AggregatorClient
         string title = "",
         string artist = "",
         string album = "",
-        string cover = ""
+        string cover = "",
+        string userName = "",
+        string token = ""
     )
     {
         var platform = "";
@@ -118,6 +126,13 @@ public sealed class AggregatorClient
         {
             platform = id[..separator];
             songId = id[(separator + 1)..];
+        }
+        if (
+            !string.IsNullOrWhiteSpace(platform)
+            && (platform == "subsonic" || IsSubsonic(userName, token))
+        )
+        {
+            return BuildSubsonicUrl(baseUrl, userName, token, "rest/stream.view", $"id={Uri.EscapeDataString(songId)}");
         }
         if (!string.IsNullOrWhiteSpace(platform))
         {
@@ -234,16 +249,21 @@ public sealed class AggregatorClient
     /// <summary>
     /// 连接测试: 能搜到东西且能拿到链接才算可用.
     /// </summary>
-    public async Task<SourceSlotState> ProbeAsync(string baseUrl, string cookie)
+    public async Task<SourceSlotState> ProbeAsync(
+        string baseUrl,
+        string cookie,
+        string userName = "",
+        string token = ""
+    )
     {
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
             return SourceSlotState.Unconfigured;
         }
-        var songs = await SearchAsync(baseUrl, cookie, "晴天", 5, 1);
+        var songs = await SearchAsync(baseUrl, cookie, "晴天", 5, 1, userName, token);
         if (songs.Count == 0)
         {
-            songs = await SearchAsync(baseUrl, cookie, "test", 5, 1);
+            songs = await SearchAsync(baseUrl, cookie, "test", 5, 1, userName, token);
         }
         if (songs.Count == 0)
         {
@@ -261,9 +281,132 @@ public sealed class AggregatorClient
             candidate.Title,
             candidate.Artist,
             candidate.Album,
-            candidate.CoverUrl
+            candidate.CoverUrl,
+            userName,
+            token
         );
         return string.IsNullOrWhiteSpace(url) ? SourceSlotState.SearchOnly : SourceSlotState.Ok;
+    }
+
+    /// <summary>
+    /// 用户名 + Token 都填了, 说明这是一台 OpenSubsonic 服务器.
+    /// </summary>
+    private static bool IsSubsonic(string userName, string token)
+    {
+        return !string.IsNullOrWhiteSpace(userName) && !string.IsNullOrWhiteSpace(token);
+    }
+
+    private static string BuildSubsonicUrl(
+        string baseUrl,
+        string userName,
+        string token,
+        string path,
+        string extraQuery
+    )
+    {
+        var query =
+            $"u={Uri.EscapeDataString(userName.Trim())}"
+            + $"&p={Uri.EscapeDataString(token.Trim())}"
+            + "&v=1.16.1&c=Untamed&f=json";
+        if (!string.IsNullOrWhiteSpace(extraQuery))
+        {
+            query += "&" + extraQuery;
+        }
+        return new Uri(Normalize(baseUrl), $"{path}?{query}").AbsoluteUri;
+    }
+
+    private async Task<List<AggregatorSong>> SearchSubsonicAsync(
+        string baseUrl,
+        string userName,
+        string token,
+        string keyWords,
+        int limit
+    )
+    {
+        var extra =
+            $"query={Uri.EscapeDataString(keyWords)}&songCount={limit}&artistCount=0&albumCount=0";
+        var url = BuildSubsonicUrl(baseUrl, userName, token, "rest/search3.view", extra);
+        var json = await GetStringUriAsync(new Uri(url), "");
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+        var songs = new List<AggregatorSong>();
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (!root.TryGetProperty("subsonic-response", out var response))
+            {
+                return [];
+            }
+            if (
+                response.TryGetProperty("status", out var status)
+                && status.ValueKind == JsonValueKind.String
+                && status.GetString() != "ok"
+            )
+            {
+                return [];
+            }
+            if (!response.TryGetProperty("searchResult3", out var result))
+            {
+                return [];
+            }
+            if (!result.TryGetProperty("song", out var array) || array.ValueKind != JsonValueKind.Array)
+            {
+                return [];
+            }
+            foreach (var element in array.EnumerateArray())
+            {
+                var id = GetString(element, "id");
+                var title = GetString(element, "title", "name");
+                if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(title))
+                {
+                    continue;
+                }
+                var coverArt = GetString(element, "coverArt");
+                songs.Add(
+                    new AggregatorSong
+                    {
+                        Id = $"subsonic|{id}",
+                        Platform = "subsonic",
+                        Title = title,
+                        Artist = GetString(element, "artist") ?? "",
+                        Album = GetString(element, "album") ?? "",
+                        CoverUrl = string.IsNullOrWhiteSpace(coverArt)
+                            ? ""
+                            : BuildSubsonicUrl(
+                                baseUrl,
+                                userName,
+                                token,
+                                "rest/getCoverArt.view",
+                                $"id={Uri.EscapeDataString(coverArt)}&size=300"
+                            ),
+                        Duration = GetSubsonicDuration(element),
+                    }
+                );
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.ZLogInformation(ex, $"解析 Subsonic 搜索结果失败: {baseUrl}");
+        }
+        return songs;
+    }
+
+    private static TimeSpan GetSubsonicDuration(JsonElement element)
+    {
+        if (!element.TryGetProperty("duration", out var value))
+        {
+            return TimeSpan.Zero;
+        }
+        return value.ValueKind switch
+        {
+            JsonValueKind.Number => TimeSpan.FromSeconds(value.GetDouble()),
+            JsonValueKind.String when int.TryParse(value.GetString(), out var seconds) =>
+                TimeSpan.FromSeconds(seconds),
+            _ => TimeSpan.Zero,
+        };
     }
 
     private static async Task<string?> GetStringAsync(
@@ -276,6 +419,19 @@ public sealed class AggregatorClient
         {
             var baseUri = Normalize(baseUrl);
             var uri = new Uri(baseUri, relative);
+            return await GetStringUriAsync(uri, cookie);
+        }
+        catch (Exception ex)
+        {
+            _logger.ZLogInformation(ex, $"请求聚合音源失败: {relative}");
+            return null;
+        }
+    }
+
+    private static async Task<string?> GetStringUriAsync(Uri uri, string cookie)
+    {
+        try
+        {
             using var request = new HttpRequestMessage(HttpMethod.Get, uri);
             request.Headers.TryAddWithoutValidation(
                 "User-Agent",
@@ -295,7 +451,7 @@ public sealed class AggregatorClient
         }
         catch (Exception ex)
         {
-            _logger.ZLogInformation(ex, $"请求聚合音源失败: {relative}");
+            _logger.ZLogInformation(ex, $"请求音源失败: {uri}");
             return null;
         }
     }

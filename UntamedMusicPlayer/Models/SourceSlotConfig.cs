@@ -74,6 +74,22 @@ public sealed class SourceSlotConfig
     public string Cookie { get; set; } = "";
 
     /// <summary>
+    /// OpenSubsonic 用户名, 与 Token 一起填时走 Subsonic 接口
+    /// </summary>
+    public string UserName { get; set; } = "";
+
+    /// <summary>
+    /// OpenSubsonic 专属 Token, 就是站点给的 sub_ 开头那串
+    /// </summary>
+    public string Token { get; set; } = "";
+
+    /// <summary>
+    /// 是否按 Subsonic 协议访问
+    /// </summary>
+    public bool IsSubsonic =>
+        !string.IsNullOrWhiteSpace(UserName) && !string.IsNullOrWhiteSpace(Token);
+
+    /// <summary>
     /// 是否启用
     /// </summary>
     public bool IsEnabled { get; set; } = true;
@@ -113,20 +129,22 @@ public sealed class SourceSlotConfig
         !IsConfigured
             ? "没填地址就是空位，首页不会显示"
             : State == SourceSlotState.Ok
-                ? "已连通"
+                ? (IsSubsonic ? "已连通，走 Subsonic 协议" : "已连通")
                 : State == SourceSlotState.SearchOnly
                     ? "能搜到，但取不到播放链接"
                     : State == SourceSlotState.Failed
                         ? "连不上，检查地址或需要 Cookie"
                         : "填好地址后点一下测试";
 
-    public SourceSlotConfig Clone() =>        new()
-        {
-            Index = Index,
-            Name = Name,
-            BaseUrl = BaseUrl,
-            Cookie = Cookie,
-            IsEnabled = IsEnabled,
-            State = State,
-        };
+    public SourceSlotConfig Clone() => new()
+    {
+        Index = Index,
+        Name = Name,
+        BaseUrl = BaseUrl,
+        Cookie = Cookie,
+        UserName = UserName,
+        Token = Token,
+        IsEnabled = IsEnabled,
+        State = State,
+    };
 }

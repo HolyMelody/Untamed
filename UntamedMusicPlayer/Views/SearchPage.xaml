@@ -7,6 +7,7 @@
       xmlns:helper="using:UntamedMusicPlayer.Helpers"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:model="using:UntamedMusicPlayer.Models"
+      xmlns:primitives="using:Microsoft.UI.Xaml.Controls"
       mc:Ignorable="d">
 
     <Page.Resources>
@@ -107,18 +108,24 @@
         </ScrollViewer>
 
         <!--  音源位置  -->
-        <ScrollViewer x:Name="Segmented"
-                      Grid.Row="2"
-                      Padding="0,0,0,13"
-                      HorizontalAlignment="Center"
-                      HorizontalScrollBarVisibility="Auto"
-                      VerticalScrollBarVisibility="Disabled"
-                      VerticalScrollMode="Disabled">
+        <StackPanel x:Name="Segmented"
+                    Grid.Row="2"
+                    Padding="0,0,0,13"
+                    HorizontalAlignment="Center"
+                    Orientation="Horizontal">
             <controls:UXRadioButtons x:Name="SourceSlotButtons"
                                      HorizontalAlignment="Left"
                                      VerticalAlignment="Center"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="0"
                                      SelectedIndex="{x:Bind ViewModel.MusicLibraryIndex, Mode=OneWay}"
                                      SelectionChanged="{x:Bind ViewModel.MusicLibraryIndex_SelectionChanged}">
+                <controls:UXRadioButtons.LayoutTemplate>
+                    <DataTemplate>
+                        <primitives:StackLayout Orientation="Horizontal" Spacing="10"/>
+                    </DataTemplate>
+                </controls:UXRadioButtons.LayoutTemplate>
                 <controls:UXRadioButtons.Items>
                     <RadioButton x:Uid="Home_MusicLibrary1"/>
                     <RadioButton x:Uid="Home_MusicLibrary2"/>
@@ -128,7 +135,7 @@
                     <RadioButton x:Uid="Home_MusicLibrary6"/>
                 </controls:UXRadioButtons.Items>
             </controls:UXRadioButtons>
-        </ScrollViewer>
+        </StackPanel>
 
         <StackPanel x:Name="LibraryNotOpenStackPanel"
                     Grid.Row="3"

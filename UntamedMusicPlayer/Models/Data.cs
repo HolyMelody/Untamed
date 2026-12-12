@@ -119,6 +119,7 @@ public static class Data
     public static LyricPage? LyricPage { get; set; }
     public static RootPlayBarView? RootPlayBarView { get; set; }
     public static DesktopLyricWindow? DesktopLyricWindow { get; set; }
+    public static MiniPlayerWindow? MiniPlayerWindow { get; set; }
     public static Dictionary<Guid, ImageViewerWindow>? ImageViewerWindows { get; set; }
     #endregion
 

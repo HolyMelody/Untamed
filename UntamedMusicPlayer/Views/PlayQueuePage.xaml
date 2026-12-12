@@ -212,8 +212,8 @@
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock x:Uid="Shell_PlayQueue1"
-                       Grid.Column="0"
+            <TextBlock x:Name="PageTitle" x:Uid="Shell_PlayQueue1"
+            Grid.Column="0"
                        Style="{StaticResource TitleLargeTextBlockStyle}"/>
             <SplitButton x:Name="AddFilesSplitButton" x:Uid="PlayQueue_AddFilesButton"
                          Grid.Column="2"
@@ -366,3 +366,4 @@
         </ListView>
     </Grid>
 </Page>
+

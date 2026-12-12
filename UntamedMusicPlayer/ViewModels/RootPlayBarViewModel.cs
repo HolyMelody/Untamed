@@ -125,6 +125,24 @@ public sealed partial class RootPlayBarViewModel : ObservableObject
         }
     }
 
+    public void MiniButton_Click(object _1, RoutedEventArgs _2)
+    {
+        if (Data.MiniPlayerWindow is null)
+        {
+            Data.MiniPlayerWindow = new MiniPlayerWindow();
+        }
+        else
+        {
+            Data.MiniPlayerWindow.AppWindow.Show();
+        }
+        Data.MiniPlayerWindow.Activate();
+    }
+
+    public void QueueButton_Click(object _1, RoutedEventArgs _2)
+    {
+        Data.ShellPage?.ToggleQueuePanel();
+    }
+
     public void DesktopLyricButton_Click(object _1, RoutedEventArgs _2)
     {
         if (!IsDesktopLyricWindowStarted)

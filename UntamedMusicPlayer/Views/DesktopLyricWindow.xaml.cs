@@ -79,11 +79,23 @@ public sealed partial class DesktopLyricWindow : WindowEx, IDisposable
         _measureTextBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var windowHeight = (int)((_measureTextBlock.DesiredSize.Height + 24) * scaleFactor);
 
-        // 落在屏幕下方约一成位置，保持大片留白
+        // 落在上次拖到的地方；第一次打开时落在屏幕下方约一成位置，保持大片留白
         var y = (int)(screenHeight * 0.86) - windowHeight / 2;
         this.SetWindowSize(screenWidth, windowHeight);
         this.CenterOnScreen(null, null);
-        this.Move(AppWindow.Position.X, y);
+        if (
+            !double.IsNaN(Settings.DesktopLyricX)
+            && !double.IsNaN(Settings.DesktopLyricY)
+            && Settings.DesktopLyricY >= 0
+            && Settings.DesktopLyricY <= screenHeight - windowHeight
+        )
+        {
+            this.Move((int)Settings.DesktopLyricX, (int)Settings.DesktopLyricY);
+        }
+        else
+        {
+            this.Move(AppWindow.Position.X, y);
+        }
 
         Data.LyricManager.PropertyChanged += OnLyricManagerChanged;
 
@@ -197,6 +209,9 @@ public sealed partial class DesktopLyricWindow : WindowEx, IDisposable
     private void Window_Closed(object sender, WindowEventArgs args)
     {
         _adaptiveTimer?.Stop();
+        var pos = AppWindow.Position;
+        Settings.DesktopLyricX = pos.X;
+        Settings.DesktopLyricY = pos.Y;
         Data.RootPlayBarViewModel?.IsDesktopLyricWindowStarted = false;
         Data.LyricManager.PropertyChanged -= OnLyricManagerChanged;
         _windowHelper.Dispose();

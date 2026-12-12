@@ -86,7 +86,7 @@ public sealed partial class HomeViewModel : ObservableObject
 
     public void GoMusicLibrary() => Data.ShellPage?.Navigate(nameof(MusicLibraryPage), "");
 
-    public void GoPlayQueue() => Data.ShellPage?.Navigate(nameof(PlayQueuePage), "");
+    public void GoPlayQueue() => Data.ShellPage?.ToggleQueuePanel();
 
     public void GoPlayLists() => Data.ShellPage?.Navigate(nameof(PlayListsPage), "");
 }

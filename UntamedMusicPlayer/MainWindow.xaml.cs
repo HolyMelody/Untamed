@@ -821,3 +821,4 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
         }
     }
 }
+

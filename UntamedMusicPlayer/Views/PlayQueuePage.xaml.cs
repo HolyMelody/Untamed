@@ -23,6 +23,17 @@ public sealed partial class PlayQueuePage : Page
         InitializeComponent();
     }
 
+    /// <summary>侧栏浮层模式：隐藏页内大标题与工具栏，交给浮层标题。</summary>
+    public void EnterCompactMode()
+    {
+        TitleGrid.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>浮层内的「添加」入口：展开添加菜单。</summary>
+    public void ShowAddFilesFlyout()
+    {
+        AddFilesSplitButton.Flyout?.ShowAt(AddFilesSplitButton);
+    }
     private void AddToSubItem_Loaded(object sender, RoutedEventArgs e)
     {
         if (sender is MenuFlyoutSubItem { DataContext: IndexedPlayQueueSong info } menuItem)
@@ -301,3 +312,4 @@ public sealed partial class PlayQueuePage : Page
         AddFilesSplitButton.IsEnabled = true;
     }
 }
+

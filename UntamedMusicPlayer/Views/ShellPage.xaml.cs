@@ -1,6 +1,7 @@
-﻿using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Animation;
 using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.Messages;
@@ -47,6 +48,53 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
     private void ShellPage_Loaded(object sender, RoutedEventArgs e)
     {
         StrongReferenceMessenger.Default.Register(this);
+    }
+
+    /// <summary>
+    /// 播放队列：从播放条打开，右侧滑出，跟「播放列表」（持久歌单）彻底分开。
+    /// </summary>
+    public void ToggleQueuePanel()
+    {
+        if (QueuePanel.Visibility == Visibility.Visible)
+        {
+            QueuePanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (QueueFrame.Content is null)
+        {
+            QueueFrame.Navigate(
+                typeof(PlayQueuePage),
+                null,
+                new SuppressNavigationTransitionInfo()
+            );
+            if (QueueFrame.Content is PlayQueuePage queuePage)
+            {
+                queuePage.EnterCompactMode();
+            }
+        }
+        QueuePanel.Visibility = Visibility.Visible;
+    }
+
+    private void QueueAddButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (QueueFrame.Content is PlayQueuePage queuePage)
+        {
+            queuePage.ShowAddFilesFlyout();
+        }
+    }
+
+    private void QueuePanelClose_Click(object sender, RoutedEventArgs e)
+    {
+        QueuePanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void QueueAccelerator_Invoked(
+        KeyboardAccelerator sender,
+        KeyboardAcceleratorInvokedEventArgs args
+    )
+    {
+        args.Handled = true;
+        ToggleQueuePanel();
     }
 
     private void ShellPage_Unloaded(object sender, RoutedEventArgs e)
@@ -225,4 +273,5 @@ public sealed partial class ShellPage : Page, IRecipient<HavePlaylistMessage>
         }
     }
 }
+
 

@@ -38,6 +38,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <VisualStateManager.VisualStateGroups>
@@ -47,7 +48,9 @@
                         <AdaptiveTrigger MinWindowWidth="0"/>
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="SearchArea.Margin" Value="24,30,24,0"/>
+                        <Setter Target="SearchArea.Margin" Value="24,44,24,0"/>
+                        <Setter Target="PoeticHint.Margin" Value="0,22,0,0"/>
+                        <Setter Target="PoemLine.FontSize" Value="17"/>
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Wide">
@@ -55,28 +58,40 @@
                         <AdaptiveTrigger MinWindowWidth="900"/>
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="SearchArea.Margin" Value="24,58,24,0"/>
+                        <Setter Target="SearchArea.Margin" Value="24,96,24,0"/>
+                        <Setter Target="PoeticHint.Margin" Value="0,30,0,0"/>
+                        <Setter Target="PoemLine.FontSize" Value="21"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <!--  空态时这一页只有它  -->
+        <!--  顶部一行：搜索框  -->
         <Grid x:Name="SearchArea"
               Grid.Row="0"
-              MaxWidth="560"
-              Margin="24,58,24,0"
+              MaxWidth="620"
+              Margin="24,96,24,0"
               HorizontalAlignment="Center">
-            <AutoSuggestBox x:Name="AutoSuggestBox" x:Uid="Home_SearchOnlineSongs"
-                            Height="48"
+            <Border Background="{ThemeResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="22">
+                <Border.Shadow>
+                    <ThemeShadow/>
+                </Border.Shadow>
+                <AutoSuggestBox x:Name="AutoSuggestBox" x:Uid="Home_SearchOnlineSongs"
+                            Height="44"
                             HorizontalAlignment="Stretch"
-                            acrylic:AutoSuggestBoxHelper.AcrylicWorkaround="True"
                             AccessKey="S"
-                            CornerRadius="24"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="22"
                             FontSize="15"
                             ItemTemplate="{StaticResource SuggestResultTemplate}"
                             ItemsSource="{x:Bind model:Data.OnlineMusicLibrary.SuggestResultList, Mode=OneWay}"
                             Loaded="{x:Bind model:Data.OnlineMusicLibrary.AutoSuggestBox_Loaded}"
+                            Padding="18,0,8,0"
                             QueryIcon="Find"
                             QuerySubmitted="{x:Bind ViewModel.SuggestBox_QuerySubmitted}"
                             TextChanged="{x:Bind ViewModel.SuggestBox_TextChanged}"
@@ -84,12 +99,34 @@
                 <AutoSuggestBox.KeyboardAccelerators>
                     <KeyboardAccelerator Key="W" Modifiers="Control"/>
                 </AutoSuggestBox.KeyboardAccelerators>
-            </AutoSuggestBox>
+                </AutoSuggestBox>
+            </Border>
         </Grid>
+
+        <!--  没输入时：搜索框正下方一句，其余全空  -->
+        <StackPanel x:Name="PoeticHint"
+                    Grid.Row="1"
+                    Margin="0,30,0,0"
+                    HorizontalAlignment="Center"
+                    Spacing="12">
+            <TextBlock x:Name="PoemLine" x:Uid="Search_Poem"
+                       HorizontalAlignment="Center"
+                       CharacterSpacing="260"
+                       FontSize="21"
+                       FontWeight="Light"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       Opacity="0.8"/>
+            <TextBlock HorizontalAlignment="Center"
+                       CharacterSpacing="80"
+                       FontSize="11"
+                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                       Opacity="0.75"
+                       Text="回车开始，也可以直接粘贴歌曲链接"/>
+        </StackPanel>
 
         <!--  开始搜之后才出现：分类和音源并成一行，与搜索框同轴居中  -->
         <StackPanel x:Name="SearchChrome"
-                    Grid.Row="1"
+                    Grid.Row="2"
                     MaxWidth="720"
                     Margin="24,20,24,0"
                     HorizontalAlignment="Center"
@@ -156,30 +193,8 @@
             </StackPanel>
         </StackPanel>
 
-        <!--  没输入时的留白与那一句  -->
-        <StackPanel x:Name="PoeticHint"
-                    Grid.Row="2"
-                    Margin="0,56,0,0"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Canvas.ZIndex="1"
-                    Spacing="14">
-            <TextBlock x:Uid="Search_Poem"
-                       HorizontalAlignment="Center"
-                       CharacterSpacing="180"
-                       FontSize="19"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Opacity="0.62"/>
-            <TextBlock HorizontalAlignment="Center"
-                       CharacterSpacing="60"
-                       FontSize="12"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                       Opacity="0.7"
-                       Text="回车开始，也可以直接粘贴歌曲链接"/>
-        </StackPanel>
-
         <StackPanel x:Name="LibraryNotOpenStackPanel"
-                    Grid.Row="2"
+                    Grid.Row="3"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Canvas.ZIndex="2" Orientation="Vertical" Spacing="14"
@@ -209,7 +224,7 @@
         </StackPanel>
 
         <Grid x:Name="ResultArea"
-              Grid.Row="2"
+              Grid.Row="3"
               Margin="0,4,0,0"
               Visibility="{x:Bind ViewModel.MainGridVisibility, Mode=OneWay}">
             <Grid.RowDefinitions>

@@ -140,6 +140,35 @@ public static class Settings
     }
 
     /// <summary>
+    /// 桌面歌词窗口位置：记住上次拖到的地方
+    /// </summary>
+    public static double DesktopLyricX
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                _localSettingsService.SaveSettingAsync(nameof(DesktopLyricX), value);
+            }
+        }
+    } = double.NaN;
+
+    public static double DesktopLyricY
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                _localSettingsService.SaveSettingAsync(nameof(DesktopLyricY), value);
+            }
+        }
+    } = double.NaN;
+
+    /// <summary>
     /// 应用主题
     /// </summary>
     public static ElementTheme Theme

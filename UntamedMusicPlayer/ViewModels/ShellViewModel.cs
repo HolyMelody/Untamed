@@ -69,17 +69,13 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             SelectedItem = navView.MenuItems[2];
         }
-        else if (CurrentPage is nameof(PlayQueuePage))
+        else if (CurrentPage is nameof(PlayListsPage))
         {
             SelectedItem = navView.MenuItems[4];
         }
-        else if (CurrentPage is nameof(PlayListsPage))
-        {
-            SelectedItem = navView.MenuItems[5];
-        }
         else if (CurrentPage is nameof(PlayListDetailPage))
         {
-            var playlistsNavItem = navView.MenuItems[5] as NavigationViewItem;
+            var playlistsNavItem = navView.MenuItems[4] as NavigationViewItem;
             var playlistSubItem = playlistsNavItem!
                 .MenuItems.AsValueEnumerable()
                 .Cast<NavigationViewItem>()

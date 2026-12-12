@@ -468,6 +468,26 @@
                           Glyph="{x:Bind GetFullScreenIcon(ViewModel.IsFullScreen), Mode=OneWay}"/>
             </Button>
 
+            <!--  播放队列  -->
+            <Button x:Name="QueueButton" x:Uid="PlayBar_Queue"
+                    AccessKey="Q"
+                    Click="{x:Bind ViewModel.QueueButton_Click}"
+                    Style="{StaticResource MenuButtonStyle}"
+                    ToolTipService.ToolTip="播放队列 (Ctrl+Q)">
+                <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
+                          FontSize="16" Glyph="&#xE93F;"/>
+            </Button>
+
+            <!--  迷你播放窗  -->
+            <Button x:Name="MiniButton" x:Uid="PlayBar_Mini"
+                    AccessKey="I"
+                    Click="{x:Bind ViewModel.MiniButton_Click}"
+                    Style="{StaticResource MenuButtonStyle}"
+                    ToolTipService.ToolTip="迷你播放窗">
+                <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
+                          FontSize="16" Glyph="&#xE740;"/>
+            </Button>
+
             <!--  桌面歌词  -->
             <Button x:Uid="PlayBar_DesktopLyric"
                     AccessKey="M"

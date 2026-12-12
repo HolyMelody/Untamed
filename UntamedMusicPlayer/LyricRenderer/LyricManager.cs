@@ -5,6 +5,7 @@ using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.Messages;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.Playback;
+using UntamedMusicPlayer.Services;
 
 namespace UntamedMusicPlayer.LyricRenderer;
 
@@ -91,10 +92,23 @@ public sealed partial class LyricManager
     /// </summary>
     public async void GetSongLyric()
     {
-        var slices = await LyricParser.GetLyricSlices(
-            _state.CurrentSong!.Lyric,
-            _state.CurrentSong!.Duration
-        );
+        var song = _state.CurrentSong!;
+        var lyric = song.Lyric;
+        if (string.IsNullOrWhiteSpace(lyric))
+        {
+            // 没有内嵌歌词时兜底: 本地找同名 .lrc, 在线按歌名+歌手去抓
+            lyric = await LyricFetcher.FetchForSongAsync(
+                song.Title ?? "",
+                song.ArtistsStr ?? "",
+                song.Duration,
+                song.Path ?? ""
+            );
+            if (!string.IsNullOrWhiteSpace(lyric))
+            {
+                song.Lyric = lyric;
+            }
+        }
+        var slices = await LyricParser.GetLyricSlices(lyric, song.Duration);
 
         _dispatcher.TryEnqueue(() =>
         {

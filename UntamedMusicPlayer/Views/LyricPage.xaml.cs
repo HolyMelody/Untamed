@@ -82,7 +82,35 @@ public sealed partial class LyricPage : Page, IDisposable
         AppTitleBar.Opacity = 1;
 
         Data.PlayState.PropertyChanged += OnStateChanged;
+        Data.LyricManager.PropertyChanged += OnLyricManagerChanged;
         Data.RootPlayBarViewModel?.PropertyChanged += OnRootPlayBarChanged;
+        UpdateNoLyricHint();
+    }
+
+    private void OnLyricManagerChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(LyricManager.CurrentLyricSlices))
+        {
+            UpdateNoLyricHint();
+            // 歌词是异步抓来的，到货后要重新对准当前进度
+            _isManualScrolling = false;
+            RestartEnsureScrollToCurrentLyric();
+        }
+    }
+
+    /// <summary>
+    /// 没有歌词时才露出那句提示，免得空白一片只剩封面
+    /// </summary>
+    private void UpdateNoLyricHint()
+    {
+        if (NoLyricHint is null)
+        {
+            return;
+        }
+        NoLyricHint.Visibility =
+            Data.LyricManager.CurrentLyricSlices.Count == 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
     }
 
     private void OnStateChanged(object? sender, PropertyChangedEventArgs e)

@@ -241,9 +241,29 @@
                                TextTrimming="CharacterEllipsis"
                                TextWrapping="NoWrap"
                                Visibility="{x:Bind GetArtistAndAlbumStrVisibility(model:Data.PlayState.CurrentSong), Mode=OneWay}"/>
-                    <TextBlock Grid.RowSpan="2" Grid.Column="1"
-                               Width="0"
-                               Visibility="{x:Bind ViewModel.IsDetail, Mode=OneWay}"/>
+                    <Button x:Name="QualityChip"
+                            Grid.RowSpan="2" Grid.Column="1"
+                            MinWidth="0"
+                            Margin="8,0,0,0"
+                            Padding="7,3,7,3"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            FontSize="11"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            ToolTipService.ToolTip="在线音质，点了可切"
+                            Visibility="{x:Bind GetNotDetailedVisibility(ViewModel.IsDetail), Mode=OneWay}">
+                        <Button.Content>
+                            <TextBlock x:Name="QualityChipText" Text="无损"/>
+                        </Button.Content>
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Click="QualityMenu_Click" Tag="0" Text="优先无损（原始码流）"/>
+                                <MenuFlyoutItem Click="QualityMenu_Click" Tag="1" Text="兼容 192kbps（省一半流量）"/>
+                                <MenuFlyoutItem Click="QualityMenu_Click" Tag="2" Text="省流量 128kbps（弱网）"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
                 </Grid>
             </Grid>
         </Button>

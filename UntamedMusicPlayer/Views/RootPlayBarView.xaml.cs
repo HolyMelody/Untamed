@@ -6,6 +6,7 @@ using UntamedMusicPlayer.Controls;
 using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.Playback;
+using UntamedMusicPlayer.Services;
 using UntamedMusicPlayer.ViewModels;
 using Windows.Media.Playback;
 using Windows.System;
@@ -24,6 +25,36 @@ public sealed partial class RootPlayBarView : UserControl
         InitializeComponent();
         ViewModel = App.GetService<RootPlayBarViewModel>();
         Data.RootPlayBarView = this;
+        _ = InitializeQualityChipAsync();
+    }
+
+    private async Task InitializeQualityChipAsync()
+    {
+        await AudioQualityService.EnsureLoadedAsync();
+        RefreshQualityLabel();
+    }
+
+    public void RefreshQualityLabel()
+    {
+        if (QualityChipText is not null)
+        {
+            QualityChipText.Text = AudioQualityService.Label;
+        }
+    }
+
+    private async void QualityMenu_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem item || item.Tag is not string tag)
+        {
+            return;
+        }
+        if (!int.TryParse(tag, out var level))
+        {
+            return;
+        }
+        await AudioQualityService.SetLevelAsync(level);
+        RefreshQualityLabel();
+        Data.SearchPage?.ApplyQualityLabel();
     }
 
     public string GetCurrent(TimeSpan current) =>

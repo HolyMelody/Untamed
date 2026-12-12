@@ -132,7 +132,14 @@ public sealed class AggregatorClient
             && (platform == "subsonic" || IsSubsonic(userName, token))
         )
         {
-            return BuildSubsonicUrl(baseUrl, userName, token, "rest/stream.view", $"id={Uri.EscapeDataString(songId)}");
+            await AudioQualityService.EnsureLoadedAsync();
+            return BuildSubsonicUrl(
+                baseUrl,
+                userName,
+                token,
+                "rest/stream.view",
+                $"id={Uri.EscapeDataString(songId)}{AudioQualityService.StreamSuffix}"
+            );
         }
         if (!string.IsNullOrWhiteSpace(platform))
         {

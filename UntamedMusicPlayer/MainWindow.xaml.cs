@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Composition;
+using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -20,6 +21,7 @@ using UntamedMusicPlayer.Services;
 using UntamedMusicPlayer.ViewModels;
 using UntamedMusicPlayer.Views;
 using Windows.Foundation;
+using Windows.Media.Playback;
 using Windows.System;
 using WinRT.Interop;
 using WinUIEx;
@@ -32,6 +34,9 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
     private readonly ILogger _logger = LoggingService.CreateLogger<MainWindow>();
     private readonly InfoBarManager? _infoBarManager;
     private bool _isClosingWorkDone;
+    private bool _isExitRequested;
+    private TrayIcon? _trayIcon;
+    private nint _trayIconHandle;
     private Timer? _playBarHideTimer;
     private bool _playBarTimerEnabled = false;
     private bool _isPlayBarHidden = false;
@@ -99,6 +104,9 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
 
         // 注册AppWindow.Closing事件来处理窗口关闭
         AppWindow.Closing += AppWindow_Closing;
+
+        // 托盘图标：关闭按钮只收进托盘，退出走托盘菜单
+        InitTrayIcon();
 
         // 注册全局键盘和指针事件（用于ESC键和鼠标侧键导航）
         RootGrid.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnGlobalKeyDown), true);
@@ -600,6 +608,110 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
     }
 
     /// <summary>
+    /// 托盘图标与右键菜单。关闭按钮只隐藏窗口，音乐继续放；退出必须走菜单。
+    /// </summary>
+    private void InitTrayIcon()
+    {
+        try
+        {
+            var exePath =
+                Environment.ProcessPath
+                ?? Path.Combine(AppContext.BaseDirectory, "UntamedMusicPlayer.exe");
+            _ = TrayIconNative.ExtractIconEx(exePath, 0, out var largeIcon, out var smallIcon, 1);
+            var iconHandle = smallIcon != nint.Zero ? smallIcon : largeIcon;
+            if (iconHandle == nint.Zero)
+            {
+                // exe 资源里没取到，就借 Shell 的图标缓存（桌面看到的那个图标）
+                var fileInfo = new TrayIconNative.SHFILEINFO();
+                _ = TrayIconNative.SHGetFileInfo(
+                    exePath,
+                    0,
+                    ref fileInfo,
+                    (uint)Marshal.SizeOf<TrayIconNative.SHFILEINFO>(),
+                    TrayIconNative.SHGFI_ICON | TrayIconNative.SHGFI_SMALLICON
+                );
+                iconHandle = fileInfo.hIcon;
+            }
+            if (iconHandle == nint.Zero)
+            {
+                _logger.ZLogWarning($"托盘图标: 无法从程序自身提取图标");
+                return;
+            }
+            _trayIconHandle = iconHandle;
+            _trayIcon = new TrayIcon(1, new IconId((ulong)iconHandle), Data.AppDisplayName);
+            _trayIcon.Selected += (_, _) => ShowWindowFromTray();
+            _trayIcon.LeftDoubleClick += (_, _) => ShowWindowFromTray();
+            _trayIcon.ContextMenu += (_, args) => args.Flyout = BuildTrayMenu();
+            _trayIcon.IsVisible = true;
+        }
+        catch (Exception ex)
+        {
+            _logger.ZLogInformation(ex, $"初始化托盘图标失败");
+        }
+    }
+
+    private MenuFlyout BuildTrayMenu()
+    {
+        var menu = new MenuFlyout();
+
+        var showItem = new MenuFlyoutItem { Text = "显示主窗口", Icon = new FontIcon { Glyph = "\uE7B7" } };
+        showItem.Click += (_, _) => ShowWindowFromTray();
+
+        var playItem = new MenuFlyoutItem
+        {
+            Text = Data.PlayState.PlayState == MediaPlaybackState.Playing ? "暂停" : "播放",
+            Icon = new FontIcon
+            {
+                Glyph = Data.PlayState.PlayState == MediaPlaybackState.Playing ? "\uE769" : "\uE768",
+            },
+        };
+        playItem.Click += (_, _) => Data.MusicPlayer.PlayPauseUpdate();
+
+        var prevItem = new MenuFlyoutItem { Text = "上一曲", Icon = new FontIcon { Glyph = "\uE892" } };
+        prevItem.Click += (_, _) => Data.MusicPlayer.PlayPreviousSong();
+
+        var nextItem = new MenuFlyoutItem { Text = "下一曲", Icon = new FontIcon { Glyph = "\uE893" } };
+        nextItem.Click += (_, _) => Data.MusicPlayer.PlayNextSong();
+
+        var lyricItem = new MenuFlyoutItem
+        {
+            Text =
+                Data.RootPlayBarViewModel?.IsDesktopLyricWindowStarted == true
+                    ? "关闭桌面歌词"
+                    : "开启桌面歌词",
+            Icon = new FontIcon { Glyph = "\uE8D6" },
+        };
+        lyricItem.Click += (_, _) =>
+            Data.RootPlayBarViewModel?.DesktopLyricButton_Click(null!, null!);
+
+        var exitItem = new MenuFlyoutItem { Text = "退出飞舟", Icon = new FontIcon { Glyph = "\uE89F" } };
+        exitItem.Click += (_, _) => ExitFromTray();
+
+        menu.Items.Add(showItem);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(prevItem);
+        menu.Items.Add(playItem);
+        menu.Items.Add(nextItem);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(lyricItem);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(exitItem);
+        return menu;
+    }
+
+    private void ShowWindowFromTray()
+    {
+        this.Show();
+        this.Activate();
+    }
+
+    private void ExitFromTray()
+    {
+        _isExitRequested = true;
+        Close();
+    }
+
+    /// <summary>
     /// 处理AppWindow关闭请求 - 在窗口实际关闭前处理数据保存
     /// </summary>
     /// <param name="sender"></param>
@@ -608,6 +720,14 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
     {
         if (_isClosingWorkDone)
         {
+            return;
+        }
+
+        // 关闭按钮 = 收进托盘，播放不中断
+        if (!_isExitRequested)
+        {
+            args.Cancel = true;
+            sender.Hide();
             return;
         }
 
@@ -660,6 +780,14 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
         {
             Data.MusicPlayer.Dispose();
             UnregisterGlobalHotKeys();
+
+            _trayIcon?.Dispose();
+            _trayIcon = null;
+            if (_trayIconHandle != nint.Zero)
+            {
+                _ = TrayIconNative.DestroyIcon(_trayIconHandle);
+                _trayIconHandle = nint.Zero;
+            }
 
             RootGrid.RemoveHandler(UIElement.KeyDownEvent, new KeyEventHandler(OnGlobalKeyDown));
             RootGrid.RemoveHandler(

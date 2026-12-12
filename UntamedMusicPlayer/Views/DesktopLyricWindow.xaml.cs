@@ -1,33 +1,44 @@
+using System.ComponentModel;
 using System.Numerics;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Composition;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Media;
 using UntamedMusicPlayer.Helpers;
+using UntamedMusicPlayer.LyricRenderer;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.Services;
 using Windows.Foundation;
+using Windows.UI;
+
 using WinRT.Interop;
 using WinUIEx;
 using ZLogger;
 
 namespace UntamedMusicPlayer.Views;
 
+/// <summary>
+/// 桌面歌词：一条悬浮在桌面上的无底板歌词，鼠标穿透，靠近才可拖动。
+/// </summary>
 public sealed partial class DesktopLyricWindow : WindowEx, IDisposable
 {
+    private const double LyricFontSize = 40;
+
     private readonly ILogger _logger = LoggingService.CreateLogger<DesktopLyricWindow>();
     private readonly int _maxTextBlockWidth;
     private readonly TextBlock _measureTextBlock = new()
     {
-        FontSize = 32,
+        FontSize = LyricFontSize,
+        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
         FontFamily = Settings.FontFamily,
-        MaxLines = 2,
+        MaxLines = 1,
     };
-    private CancellationTokenSource? _sizeChangedCancellation;
     private readonly Compositor? _compositor;
-    private readonly Visual? _borderVisual;
+    private readonly Visual? _lyricVisual;
     private readonly DesktopLyricWindowHelper _windowHelper;
 
     public DesktopLyricWindow()
@@ -40,18 +51,18 @@ public sealed partial class DesktopLyricWindow : WindowEx, IDisposable
         var hWnd = WindowNative.GetWindowHandle(this);
         var scaleFactor = this.GetDpiForWindow() / 96.0;
 
-        // 初始化 Composition API
-        _borderVisual = ElementCompositionPreview.GetElementVisual(AnimatedBorder);
-        _compositor = _borderVisual.Compositor;
+        _lyricVisual = ElementCompositionPreview.GetElementVisual(LyricContent);
+        ElementCompositionPreview.SetIsTranslationEnabled(LyricContent, true);
+        _compositor = _lyricVisual.Compositor;
+
 
         var workArea = DisplayArea
             .GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest)
             .WorkArea;
         var screenWidth = workArea.Width;
         var screenHeight = workArea.Height;
-        _maxTextBlockWidth = (int)(screenWidth / scaleFactor) - 50;
+        _maxTextBlockWidth = (int)(screenWidth / scaleFactor) - 100;
 
-        // 初始化窗口 Win32 辅助（点击穿透、置顶、拖拽、触摸）
         _windowHelper = new DesktopLyricWindowHelper(
             hWnd,
             scaleFactor,
@@ -63,19 +74,73 @@ public sealed partial class DesktopLyricWindow : WindowEx, IDisposable
         );
         _windowHelper.Setup();
 
-        // 测量两行文字的高度
-        _measureTextBlock.Text = "测试文字\n第二行";
+        // 单行歌词：高度 = 一行字 + 内边距
+        _measureTextBlock.Text = "山河/测试";
         _measureTextBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var windowHeight = (int)((_measureTextBlock.DesiredSize.Height + 30) * scaleFactor);
+        var windowHeight = (int)((_measureTextBlock.DesiredSize.Height + 24) * scaleFactor);
 
-        // 距工作区底部保持 40 逻辑像素（按 DPI 缩放），适配不同分辨率
-        var y = screenHeight - windowHeight - (int)(40 * scaleFactor);
+        // 落在屏幕下方约一成位置，保持大片留白
+        var y = (int)(screenHeight * 0.86) - windowHeight / 2;
         this.SetWindowSize(screenWidth, windowHeight);
         this.CenterOnScreen(null, null);
         this.Move(AppWindow.Position.X, y);
 
+        Data.LyricManager.PropertyChanged += OnLyricManagerChanged;
+
         Activate();
+        StartAdaptiveColor();
     }
+
+    private DispatcherQueueTimer? _adaptiveTimer;
+    private bool _isDarkText;
+
+    /// <summary>
+    /// 每秒采样歌词窗外围一圈背景亮度，浅色壁纸换深字、深色壁纸换白字，避免白底白字看不见。
+    /// 用中位数带滞回，不会随背景细节来回闪。
+    /// </summary>
+    private void StartAdaptiveColor()
+    {
+        _adaptiveTimer = DispatcherQueue.CreateTimer();
+        _adaptiveTimer.Interval = TimeSpan.FromSeconds(1);
+        _adaptiveTimer.Tick += (_, _) => UpdateAdaptiveColor();
+        _adaptiveTimer.Start();
+        UpdateAdaptiveColor();
+    }
+
+    private void UpdateAdaptiveColor()
+    {
+        var hWnd = WindowNative.GetWindowHandle(this);
+        if (hWnd == IntPtr.Zero || !DesktopLyricAdaptiveColor.TrySampleBackgroundLuminance(hWnd, out var luminance))
+        {
+            return;
+        }
+
+        bool darkText;
+        if (luminance > 150)
+        {
+            darkText = true;
+        }
+        else if (luminance < 110)
+        {
+            darkText = false;
+        }
+        else
+        {
+            return; // 灰区保持现状，避免闪烁
+        }
+
+        if (darkText == _isDarkText)
+        {
+            return;
+        }
+
+        _isDarkText = darkText;
+        var textColor = darkText ? Color.FromArgb(255, 22, 24, 28) : Color.FromArgb(255, 250, 250, 250);
+        var shadowColor = darkText ? Color.FromArgb(90, 255, 255, 255) : Color.FromArgb(140, 0, 0, 0);
+        LyricContent.Foreground = new SolidColorBrush(textColor);
+        LyricShadow.Foreground = new SolidColorBrush(shadowColor);
+    }
+
 
     private double GetTextBlockWidth(string? currentLyricContent)
     {
@@ -89,79 +154,51 @@ public sealed partial class DesktopLyricWindow : WindowEx, IDisposable
         return Math.Min(width, _maxTextBlockWidth);
     }
 
-    private double GetTextBlockHeight(string? currentLyricContent)
+    private void OnLyricManagerChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (string.IsNullOrEmpty(currentLyricContent))
+        if (e.PropertyName != nameof(LyricManager.CurrentLyricContent))
         {
-            return 37;
+            return;
         }
-        _measureTextBlock.Text = currentLyricContent;
-        _measureTextBlock.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var height = _measureTextBlock.DesiredSize.Height;
-        return height;
+        DispatcherQueue.TryEnqueue(AnimateLineIn);
     }
 
-    private async void LyricContentTextBlock_SizeChanged(object sender, SizeChangedEventArgs e)
+    /// <summary>
+    /// 换行时轻微上浮淡入，不动布局，纯合成器动画。
+    /// </summary>
+    private void AnimateLineIn()
     {
-        _sizeChangedCancellation?.Cancel();
-        _sizeChangedCancellation = new CancellationTokenSource();
-
-        try
+        if (_compositor is null || _lyricVisual is null)
         {
-            if (_compositor is null || _borderVisual is null)
-            {
-                return;
-            }
-
-            var currentWidth = AnimatedBorder.ActualWidth;
-            var currentHeight = AnimatedBorder.ActualHeight;
-
-            // 使用当前实际大小作为动画起点，确保平滑过渡且不小于最小值
-            var oldWidth = Math.Max(currentWidth, 150);
-            var newWidth = Math.Max(e.NewSize.Width + 50, 150);
-            var oldHeight = Math.Max(currentHeight, 55);
-            var newHeight = e.NewSize.Height + 20;
-
-            var widthDiff = Math.Abs(oldWidth - newWidth);
-            var heightDiff = Math.Abs(oldHeight - newHeight);
-
-            if (widthDiff < 1e-3 && heightDiff < 1e-3)
-            {
-                return;
-            }
-
-            // 先设置目标大小
-            AnimatedBorder.Width = newWidth;
-            AnimatedBorder.Height = newHeight;
-
-            // 计算缩放比例（从旧大小到新大小）
-            var scaleX = (float)(oldWidth / newWidth);
-            var scaleY = (float)(oldHeight / newHeight);
-
-            // 设置缩放中心点为元素中心
-            _borderVisual.CenterPoint = new Vector3((float)newWidth / 2, (float)newHeight / 2, 0);
-
-            // 创建弹簧动画
-            var springAnimation = _compositor.CreateSpringVector3Animation();
-            springAnimation.FinalValue = new Vector3(1, 1, 1);
-            springAnimation.InitialValue = new Vector3(scaleX, scaleY, 1);
-            springAnimation.DampingRatio = 0.5f;
-            springAnimation.Period = TimeSpan.FromMilliseconds(50);
-
-            // 停止之前的动画并启动新动画
-            _borderVisual.StopAnimation("Scale");
-            _borderVisual.StartAnimation("Scale", springAnimation);
+            return;
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            _logger.ZLogInformation(ex, $"调整灵动词岛宽度时发生错误");
-        }
+
+        var easing = _compositor.CreateCubicBezierEasingFunction(
+            new Vector2(0f, 0f),
+            new Vector2(0.2f, 1f)
+        );
+
+        var fade = _compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0f, 0.45f);
+        fade.InsertKeyFrame(1f, 1f, easing);
+        fade.Duration = TimeSpan.FromMilliseconds(280);
+
+        var slide = _compositor.CreateVector3KeyFrameAnimation();
+        slide.InsertKeyFrame(0f, new Vector3(0, 12, 0));
+        slide.InsertKeyFrame(1f, Vector3.Zero, easing);
+        slide.Duration = TimeSpan.FromMilliseconds(280);
+
+        _lyricVisual.StopAnimation("Opacity");
+        _lyricVisual.StopAnimation("Translation");
+        _lyricVisual.StartAnimation("Opacity", fade);
+        _lyricVisual.StartAnimation("Translation", slide);
     }
 
     private void Window_Closed(object sender, WindowEventArgs args)
     {
+        _adaptiveTimer?.Stop();
         Data.RootPlayBarViewModel?.IsDesktopLyricWindowStarted = false;
+        Data.LyricManager.PropertyChanged -= OnLyricManagerChanged;
         _windowHelper.Dispose();
     }
 

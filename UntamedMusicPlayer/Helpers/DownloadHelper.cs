@@ -53,6 +53,18 @@ public static class DownloadHelper
                     var detailedInfo = (IDetailedOnlineSongInfo)
                         await IDetailedSongInfoBase.CreateDetailedSongInfoAsync(info);
 
+                    // 有些音源返回的是空壳：没有详细信息的，或没有可直接下载的音频地址
+                    if (
+                        detailedInfo is null
+                        || string.IsNullOrWhiteSpace(detailedInfo.Title)
+                        || string.IsNullOrWhiteSpace(detailedInfo.Path)
+                    )
+                    {
+                        _logger.ZLogInformation($"下载{info.Title}失败: 该音源未返回可下载地址");
+                        await HandleDownloadErrorAsync(info.Title);
+                        return;
+                    }
+
                     var (tempPath, finalPath) = await PrepareDownloadPathAsync(detailedInfo);
                     _currentDownloadPath = tempPath;
                     _currentFinalPath = finalPath;

@@ -10,17 +10,18 @@ using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.Playback;
 using Windows.Graphics;
 using Windows.Media.Playback;
+using WinUIEx;
 
 namespace UntamedMusicPlayer.Views;
 
 /// <summary>
-/// 桌面灵动岛：一条可拖动的胶囊。黑胶即播放/暂停，中间一句歌词，右侧上一曲下一曲。
+/// 桌面灵动岛：深色胶囊。左上角选播放列表，黑胶即播放 / 暂停，右侧上一曲下一曲。
 /// 桌面歌词已并入这里，不再单独开窗。
 /// </summary>
 public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
 {
-    private const int CapsuleWidthDip = 300;
-    private const int CapsuleHeightDip = 46;
+    private const int CapsuleWidthDip = 318;
+    private const int CapsuleHeightDip = 48;
 
     private bool _dragging;
     private PointInt32 _dragOrigin;
@@ -42,19 +43,6 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern int SetWindowRgn(IntPtr hwnd, IntPtr hRgn, bool redraw);
-
-    [System.Runtime.InteropServices.DllImport("gdi32.dll")]
-    private static extern IntPtr CreateRoundRectRgn(
-        int left,
-        int top,
-        int right,
-        int bottom,
-        int widthEllipse,
-        int heightEllipse
-    );
-
     public MiniPlayerWindow()
     {
         Title = "灵动岛";
@@ -71,7 +59,8 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
         }
 
         AppWindow.IsShownInSwitchers = false;
-        SystemBackdrop = new DesktopAcrylicBackdrop();
+        // 窗体本身全透明, 圆角与底色全部由 XAML 画, 这样四角是抗锯齿的
+        SystemBackdrop = new TransparentTintBackdrop();
 
         // 窗口尺寸必须等窗口落到显示器上、拿到真实 DPI 之后再算, 否则 150% 缩放下会算小
         RootGrid.Loaded += OnRootLoaded;
@@ -79,6 +68,7 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
         HookState();
         UpdateText();
         ApplySpin();
+        UpdateProgress();
     }
 
     private bool _sized;
@@ -106,9 +96,6 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
         var w = (int)Math.Round(CapsuleWidthDip * scale);
         var h = (int)Math.Round(CapsuleHeightDip * scale);
         AppWindow.Resize(new SizeInt32(w, h));
-
-        // 圆角胶囊：按像素裁窗口区域，四角真透明
-        SetWindowRgn(hwnd, CreateRoundRectRgn(0, 0, w + 1, h + 1, h, h), true);
 
         RestorePosition(scale, w, h);
     }
@@ -155,14 +142,19 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
 
     private void State_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(SharedPlaybackState.PlayState))
+        switch (e.PropertyName)
         {
-            ApplySpin();
-        }
-        else if (e.PropertyName is nameof(SharedPlaybackState.CurrentSong))
-        {
-            UpdateText();
-            Breath();
+            case nameof(SharedPlaybackState.PlayState):
+                ApplySpin();
+                break;
+            case nameof(SharedPlaybackState.CurrentSong):
+                UpdateText();
+                Breath();
+                break;
+            case nameof(SharedPlaybackState.CurrentPlayingTime):
+            case nameof(SharedPlaybackState.TotalPlayingTime):
+                UpdateProgress();
+                break;
         }
     }
 
@@ -176,20 +168,30 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
 
     private void UpdateText()
     {
-        var lyric = Data.LyricManager?.CurrentLyricContent?.Trim();
-        if (!string.IsNullOrWhiteSpace(lyric))
-        {
-            IslandText.Text = lyric;
-            return;
-        }
-
         var song = Data.PlayState.CurrentSong;
-        IslandText.Text = song is null ? "Sampan Music 飞舟" : $"{song.Title} · {song.ArtistAndAlbumStr}";
+        TitleText.Text = song?.Title ?? "Sampan Music 飞舟";
+
+        var lyric = Data.LyricManager?.CurrentLyricContent?.Trim();
+        SubText.Text = !string.IsNullOrWhiteSpace(lyric)
+            ? lyric
+            : song?.ArtistAndAlbumStr ?? "载着我到山河间穿行";
+    }
+
+    private void UpdateProgress()
+    {
+        var total = Data.PlayState.TotalPlayingTime.TotalSeconds;
+        var played = Data.PlayState.CurrentPlayingTime.TotalSeconds;
+        var ratio = total <= 0 ? 0.0 : Math.Clamp(played / total, 0.0, 1.0);
+        ProgressCol.Width = new GridLength(ratio, GridUnitType.Star);
+        RestCol.Width = new GridLength(1 - ratio, GridUnitType.Star);
     }
 
     private void ApplySpin()
     {
-        if (Data.PlayState.PlayState is MediaPlaybackState.Playing)
+        var playing = Data.PlayState.PlayState is MediaPlaybackState.Playing;
+        PlayGlyphIcon.Glyph = playing ? "\uE769" : "\uE768";
+
+        if (playing)
         {
             if (!_spinStarted)
             {
@@ -227,6 +229,72 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
     private void Next_Click(object sender, RoutedEventArgs e)
     {
         Data.MusicPlayer.PlayNextSong();
+    }
+
+    /// <summary>
+    /// 左上角按钮：就地列出所有播放列表，选中即换成该列表的队列并从第一首开始。
+    /// </summary>
+    private async void Playlist_Click(object sender, RoutedEventArgs e)
+    {
+        if (!Data.PlaylistLibrary.HasLoaded)
+        {
+            try
+            {
+                await Data.PlaylistLibrary.LoadLibraryAsync();
+            }
+            catch
+            {
+                // 播放列表读不出来时什么都不做, 不要弹错误打断正在放的歌
+                return;
+            }
+        }
+
+        var flyout = new MenuFlyout();
+        var playlists = Data.PlaylistLibrary.Playlists;
+
+        if (playlists.Count == 0)
+        {
+            var empty = new MenuFlyoutItem { Text = "还没有播放列表", IsEnabled = false };
+            flyout.Items.Add(empty);
+        }
+        else
+        {
+            foreach (var info in playlists)
+            {
+                var item = new MenuFlyoutItem
+                {
+                    Text = $"{info.Name}　{info.SongList.Count} 首",
+                    Icon = new FontIcon
+                    {
+                        FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                        Glyph = info.IsFavorites ? "\uE735" : "\uE8FD",
+                    },
+                };
+                var captured = info;
+                item.Click += (_, _) => PlayPlaylist(captured);
+                flyout.Items.Add(item);
+            }
+        }
+
+        flyout.ShowAt(PlaylistButton);
+    }
+
+    private void PlayPlaylist(PlaylistInfo info)
+    {
+        var songs = info.SongList.Select(s => s.Song).ToList();
+        if (songs.Count == 0)
+        {
+            return;
+        }
+        try
+        {
+            Data.PlayQueueManager.SetNormalPlayQueue($"Playlist:{info.Name}", songs);
+            Data.MusicPlayer.PlaySongByIndexedInfo(Data.PlayQueueManager.CurrentQueue[0]);
+        }
+        catch
+        {
+            // 换队列失败时保持原来的播放不动
+        }
     }
 
     private void Capsule_PointerPressed(object sender, PointerRoutedEventArgs e)
@@ -298,13 +366,16 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
 
     private void Capsule_PointerEntered(object sender, PointerRoutedEventArgs e)
     {
-        CloseButton.Opacity = 1;
+        CloseButton.Opacity = 0.85;
+        PlayGlyph.Opacity = 0.9;
     }
 
     private void Capsule_PointerExited(object sender, PointerRoutedEventArgs e)
     {
         CloseButton.Opacity = 0;
+        PlayGlyph.Opacity = 0;
     }
+
     private void Root_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == Windows.System.VirtualKey.Escape)
@@ -322,5 +393,3 @@ public sealed partial class MiniPlayerWindow : WinUIEx.WindowEx
         Data.MiniPlayerWindow = null;
     }
 }
-
-

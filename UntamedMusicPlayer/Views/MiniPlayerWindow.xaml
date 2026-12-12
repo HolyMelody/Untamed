@@ -12,31 +12,42 @@
             <Storyboard x:Name="VinylSpin" RepeatBehavior="Forever">
                 <DoubleAnimation Storyboard.TargetName="VinylRotate"
                                  Storyboard.TargetProperty="Angle"
-                                 From="0" To="360" Duration="0:0:9"/>
+                                 From="0" To="360" Duration="0:0:7"/>
             </Storyboard>
             <Storyboard x:Name="BreathStory">
                 <DoubleAnimation Storyboard.TargetName="BreathScale"
                                  Storyboard.TargetProperty="ScaleX"
-                                 From="1" To="1.04" Duration="0:0:0.11" AutoReverse="True"/>
+                                 From="1" To="1.05" Duration="0:0:0.13" AutoReverse="True"/>
                 <DoubleAnimation Storyboard.TargetName="BreathScale"
                                  Storyboard.TargetProperty="ScaleY"
-                                 From="1" To="1.04" Duration="0:0:0.11" AutoReverse="True"/>
+                                 From="1" To="1.05" Duration="0:0:0.13" AutoReverse="True"/>
             </Storyboard>
         </Grid.Resources>
 
-        <!--  胶囊本体：只留一条发丝边，底色交给窗体的亚克力  -->
+        <!--  深色磨砂胶囊：窗体透明，圆角靠 XAML 抗锯齿绘制，不再用窗口区域裁切  -->
         <Border x:Name="Capsule"
-                Margin="1"
-                Background="Transparent"
-                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="23"
+                Margin="0"
+                CornerRadius="24"
                 PointerPressed="Capsule_PointerPressed"
                 PointerMoved="Capsule_PointerMoved"
                 PointerReleased="Capsule_PointerReleased"
                 PointerCaptureLost="Capsule_PointerReleased"
                 PointerEntered="Capsule_PointerEntered"
                 PointerExited="Capsule_PointerExited">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="#F21E2A3B"/>
+                    <GradientStop Offset="0.5" Color="#F50F172A"/>
+                    <GradientStop Offset="1" Color="#F2111827"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Offset="0" Color="#33D5DEEA"/>
+                    <GradientStop Offset="1" Color="#14A9B6C9"/>
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Border.BorderThickness>1</Border.BorderThickness>
 
             <Border.ContextFlyout>
                 <MenuFlyout>
@@ -54,83 +65,134 @@
                 </MenuFlyout>
             </Border.ContextFlyout>
 
-            <Grid Padding="8,0,12,0">
+            <Grid Padding="6,0,8,0">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!--  黑胶：播放时转，点它 = 播放 / 暂停  -->
-                <Grid Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center"
+                <!--  左上角：选播放列表  -->
+                <Button x:Name="PlaylistButton"
+                        Grid.Column="0"
+                        Width="26" Height="26"
+                        Padding="0"
+                        VerticalAlignment="Center"
+                        Background="#0DFFFFFF"
+                        BorderBrush="#1AFFFFFF"
+                        BorderThickness="1"
+                        Click="Playlist_Click"
+                        CornerRadius="13"
+                        ToolTipService.ToolTip="切换播放列表">
+                    <FontIcon FontFamily="Segoe MDL2 Assets"
+                              FontSize="12"
+                              Foreground="#B9C6D4"
+                              Glyph="&#xE8FD;"/>
+                </Button>
+
+                <!--  黑胶：黄铜标签 + 纹路，播放时转，点它 = 播放 / 暂停  -->
+                <Grid Grid.Column="1"
+                      Width="30" Height="30"
+                      Margin="10,0,0,0"
+                      VerticalAlignment="Center"
                       ToolTipService.ToolTip="播放 / 暂停">
                     <Grid.RenderTransform>
-                        <ScaleTransform x:Name="BreathScale" CenterX="16" CenterY="16"/>
+                        <ScaleTransform x:Name="BreathScale" CenterX="15" CenterY="15"/>
                     </Grid.RenderTransform>
-                    <Ellipse Width="32" Height="32">
+                    <Ellipse Width="30" Height="30">
                         <Ellipse.Fill>
                             <RadialGradientBrush>
-                                <GradientStop Offset="0.30" Color="#2A2A2C"/>
-                                <GradientStop Offset="0.36" Color="#151516"/>
-                                <GradientStop Offset="0.62" Color="#232326"/>
-                                <GradientStop Offset="0.88" Color="#121213"/>
-                                <GradientStop Offset="1" Color="#0A0A0B"/>
+                                <GradientStop Offset="0" Color="#26262A"/>
+                                <GradientStop Offset="0.45" Color="#17171A"/>
+                                <GradientStop Offset="0.85" Color="#101012"/>
+                                <GradientStop Offset="1" Color="#09090A"/>
                             </RadialGradientBrush>
                         </Ellipse.Fill>
                     </Ellipse>
-                    <Ellipse Width="32" Height="32" Stroke="#26FFFFFF" StrokeThickness="0.6"/>
-                    <Ellipse Width="24" Height="24" Stroke="#1AFFFFFF" StrokeThickness="0.5"/>
-                    <Ellipse Width="17" Height="17" Stroke="#14FFFFFF" StrokeThickness="0.5"/>
-                    <Ellipse Width="11" Height="11" Fill="#0F7B6E"/>
-                    <Ellipse Width="3" Height="3" Fill="#EFEFEF" Opacity="0.9"/>
-                    <Grid Width="32" Height="32" Background="Transparent"
+                    <Ellipse Width="30" Height="30" Stroke="#2EFFFFFF" StrokeThickness="0.7"/>
+                    <Ellipse Width="23" Height="23" Stroke="#16FFFFFF" StrokeThickness="0.5"/>
+                    <Ellipse Width="17" Height="17" Stroke="#10FFFFFF" StrokeThickness="0.5"/>
+                    <!--  黄铜标签  -->
+                    <Ellipse Width="13" Height="13">
+                        <Ellipse.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Offset="0" Color="#A68A67"/>
+                                <GradientStop Offset="0.5" Color="#7E6A50"/>
+                                <GradientStop Offset="1" Color="#54452F"/>
+                            </LinearGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Ellipse Width="3" Height="3" Fill="#12100C" Opacity="0.85"/>
+                    <!--  悬停时浮出播放 / 暂停符号  -->
+                    <Grid x:Name="PlayGlyph" Width="30" Height="30" Opacity="0" IsHitTestVisible="False">
+                        <FontIcon x:Name="PlayGlyphIcon"
+                                  FontFamily="Segoe MDL2 Assets"
+                                  FontSize="11"
+                                  Foreground="#F3E7D5"
+                                  Glyph="&#xE768;"/>
+                    </Grid>
+                    <Grid Width="30" Height="30" Background="Transparent"
                           PointerPressed="Vinyl_PointerPressed">
                         <Grid.RenderTransform>
-                            <RotateTransform x:Name="VinylRotate" CenterX="16" CenterY="16"/>
+                            <RotateTransform x:Name="VinylRotate" CenterX="15" CenterY="15"/>
                         </Grid.RenderTransform>
                     </Grid>
                 </Grid>
 
-                <!--  一句歌词；没有歌词时退回歌名  -->
-                <TextBlock x:Name="IslandText"
-                           Grid.Column="1"
-                           Margin="10,0,6,0"
-                           VerticalAlignment="Center"
-                           FontSize="13"
-                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                           TextTrimming="CharacterEllipsis"
-                           TextWrapping="NoWrap"/>
+                <!--  两行：歌名 + 当前歌词（没有歌词时退成歌手）  -->
+                <StackPanel Grid.Column="2"
+                            Margin="11,0,6,0"
+                            VerticalAlignment="Center"
+                            Spacing="1">
+                    <TextBlock x:Name="TitleText"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Foreground="#F1F5FA"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap"/>
+                    <TextBlock x:Name="SubText"
+                               FontSize="10.5"
+                               Foreground="#8FA0B3"
+                               TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap"/>
+                </StackPanel>
 
                 <!--  上一曲 / 下一曲 / 关闭  -->
-                <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal">
+                <StackPanel Grid.Column="3"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="2">
                     <Button Width="24" Height="24" Padding="0"
                             Background="Transparent" BorderThickness="0"
-                            Click="Previous_Click" ToolTipService.ToolTip="上一曲">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Glyph="&#xE892;"/>
+                            Click="Previous_Click" CornerRadius="12"
+                            ToolTipService.ToolTip="上一曲">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#C7D2DE" Glyph="&#xE892;"/>
                     </Button>
                     <Button Width="24" Height="24" Padding="0"
                             Background="Transparent" BorderThickness="0"
-                            Click="Next_Click" ToolTipService.ToolTip="下一曲">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Glyph="&#xE893;"/>
+                            Click="Next_Click" CornerRadius="12"
+                            ToolTipService.ToolTip="下一曲">
+                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#C7D2DE" Glyph="&#xE893;"/>
                     </Button>
                     <Button x:Name="CloseButton" Width="20" Height="20" Padding="0"
                             Background="Transparent" BorderThickness="0"
-                            Click="CloseIsland_Click" Opacity="0.45"
+                            Click="CloseIsland_Click" CornerRadius="10"
+                            Opacity="0"
                             ToolTipService.ToolTip="关闭灵动岛">
-                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="9" Glyph="&#xE711;"/>
+                        <FontIcon FontFamily="Segoe MDL2 Assets" FontSize="9" Foreground="#9FB0C0" Glyph="&#xE711;"/>
                     </Button>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <!--  底边 1px 进度线  -->
-        <Grid Height="1" Margin="20,0,20,4" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0.35">
+        <!--  底边进度线：只在胶囊内，很细  -->
+        <Grid Height="1.5" Margin="24,0,24,0" VerticalAlignment="Bottom" IsHitTestVisible="False" Opacity="0.5">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ProgressCol" Width="0*"/>
                 <ColumnDefinition x:Name="RestCol" Width="1*"/>
             </Grid.ColumnDefinitions>
-            <Rectangle Grid.Column="0" Fill="{ThemeResource AccentFillColorDefaultBrush}"/>
+            <Rectangle Grid.Column="0" Fill="{ThemeResource AccentFillColorDefaultBrush}" RadiusX="1" RadiusY="1"/>
         </Grid>
     </Grid>
 </winuiex:WindowEx>
-

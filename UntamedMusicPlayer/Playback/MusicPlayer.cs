@@ -221,31 +221,48 @@ public sealed partial class MusicPlayer : IDisposable
     /// <param name="shouldStop"></param>
     private async void PlaySongByIndex(int index, bool shouldStop = false)
     {
-        await Stop();
-        State.PlayState = MediaPlaybackState.Buffering;
-        var songToPlay = _queueManager.CurrentQueue[index];
-        State.CurrentBriefSong = songToPlay.Song;
-        State.CurrentSong = await IDetailedSongInfoBase.CreateDetailedSongInfoAsync(
-            songToPlay.Song
-        );
-        State.PlayQueueIndex = index;
-        _retriedOnlinePath = "";
-        // 记一笔最近听过
-        App.GetService<RecentPlayService>().Record(songToPlay.Song);
-        if (!State.CurrentSong.IsPlayAvailable)
+        // 队列空或索引越界时什么都没法播, 直接返回, 不要往下走去解引用
+        var queue = _queueManager.CurrentQueue;
+        if (queue is null || queue.Count == 0)
         {
-            HandleSongNotAvailable();
-            State.PlayState = MediaPlaybackState.Paused;
             return;
         }
-        var couldPlay = await SetSource();
-        _lyricManager.GetSongLyric();
-        _smtcManager.SetButtonsEnabled(true, true, true, true);
-        if (!shouldStop && couldPlay)
+        if (index < 0 || index >= queue.Count)
         {
-            await Play();
+            index = 0;
         }
-        else
+        try
+        {
+            await Stop();
+            State.PlayState = MediaPlaybackState.Buffering;
+            var songToPlay = _queueManager.CurrentQueue[index];
+            State.CurrentBriefSong = songToPlay.Song;
+            State.CurrentSong = await IDetailedSongInfoBase.CreateDetailedSongInfoAsync(
+                songToPlay.Song
+            );
+            State.PlayQueueIndex = index;
+            _retriedOnlinePath = "";
+            // 记一笔最近听过
+            App.GetService<RecentPlayService>().Record(songToPlay.Song);
+            if (!State.CurrentSong.IsPlayAvailable)
+            {
+                HandleSongNotAvailable();
+                State.PlayState = MediaPlaybackState.Paused;
+                return;
+            }
+            var couldPlay = await SetSource();
+            _lyricManager.GetSongLyric();
+            _smtcManager.SetButtonsEnabled(true, true, true, true);
+            if (!shouldStop && couldPlay)
+            {
+                await Play();
+            }
+            else
+            {
+                State.PlayState = MediaPlaybackState.Paused;
+            }
+        }
+        catch
         {
             State.PlayState = MediaPlaybackState.Paused;
         }
@@ -313,13 +330,25 @@ public sealed partial class MusicPlayer : IDisposable
     /// </summary>
     public async void PlayPauseUpdate()
     {
-        if (State.PlayState == MediaPlaybackState.Paused)
+        // 队列空、没有当前歌曲时点播放不该有任何动作, 更不该把进程弄崩
+        if (State.CurrentSong is null)
         {
-            await Play();
+            return;
         }
-        else
+        try
         {
-            await Pause();
+            if (State.PlayState == MediaPlaybackState.Paused)
+            {
+                await Play();
+            }
+            else
+            {
+                await Pause();
+            }
+        }
+        catch
+        {
+            // async void 里抛出去就是整个进程退出, 这里必须吃掉
         }
     }
 

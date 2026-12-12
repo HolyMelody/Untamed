@@ -519,14 +519,22 @@
                           FontSize="16" Glyph="&#xE93F;"/>
             </Button>
 
-            <!--  迷你播放窗  -->
+            <!--  迷你播放窗：画一张小黑胶，和全屏那个展开箭头彻底区分开  -->
             <Button x:Name="MiniButton" x:Uid="PlayBar_Mini"
                     AccessKey="I"
                     Click="{x:Bind ViewModel.MiniButton_Click}"
                     Style="{StaticResource MenuButtonStyle}"
-                    ToolTipService.ToolTip="灵动岛">
-                <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                          FontSize="16" Glyph="&#xE740;"/>
+                    ToolTipService.ToolTip="灵动岛 (Alt+I)">
+                <Grid Width="18" Height="18">
+                    <Ellipse Width="16" Height="16"
+                             Fill="#1A1B1E"
+                             Stroke="#66FFFFFF"
+                             StrokeThickness="0.9"/>
+                    <Ellipse Width="8" Height="8"
+                             Fill="#B08A5E"
+                             Opacity="0.95"/>
+                    <Ellipse Width="2" Height="2" Fill="#141414"/>
+                </Grid>
             </Button>
 
             <!--  更多菜单  -->

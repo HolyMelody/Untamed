@@ -307,6 +307,13 @@ public sealed partial class AudioEngine : IDisposable
                 return false;
             }
 
+            // 没有歌曲时直接返回, 否则下面报错分支会解引用 null 把进程带走
+            var song = _state.CurrentSong;
+            if (song is null)
+            {
+                return false;
+            }
+
             if (NativeMethods.Play(_state.IsExclusiveMode))
             {
                 return true;
@@ -320,15 +327,15 @@ public sealed partial class AudioEngine : IDisposable
 
             if (_state.IsExclusiveMode)
             {
-                _logger.SongPlaybackError(_state.CurrentSong!.Title);
+                _logger.SongPlaybackError(song.Title);
                 _logger.ZLogInformation(
-                    $"独占播放失败, 错误码: {NativeMethods.GetLastError()}, 文件: {_state.CurrentSong.Path}"
+                    $"独占播放失败, 错误码: {NativeMethods.GetLastError()}, 文件: {song.Path}"
                 );
                 return false;
             }
 
             _logger.ZLogInformation(
-                $"共享播放失败, 错误码: {NativeMethods.GetLastError()}, 文件: {_state.CurrentSong!.Path}"
+                $"共享播放失败, 错误码: {NativeMethods.GetLastError()}, 文件: {song.Path}"
             );
             return false;
         });

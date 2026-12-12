@@ -32,12 +32,42 @@
                            TextTrimming="WordEllipsis"/>
             </Grid>
         </DataTemplate>
+
+        <!--  音源：只有字和一条细下划线，选中才亮起来  -->
+        <Style x:Key="SourceChipButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="Left"
+                                          VerticalContentAlignment="Center"
+                                          Background="Transparent"
+                                          Content="{TemplateBinding Content}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  搜索历史：小药丸，点一下就重搜  -->
+        <Style x:Key="HistoryChipButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
+            <Setter Property="Background" Value="{ThemeResource ControlFillColorSecondaryBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="CornerRadius" Value="15"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="MinWidth" Value="0"/>
+            <Setter Property="Padding" Value="13,6,13,6"/>
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+        </Style>
     </Page.Resources>
 
     <Grid x:Name="ContentArea">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
@@ -47,38 +77,37 @@
                     <VisualState.StateTriggers>
                         <AdaptiveTrigger MinWindowWidth="0"/>
                     </VisualState.StateTriggers>
-                      <VisualState.Setters>
-                        <Setter Target="SearchArea.Margin" Value="24,40,24,0"/>
-                        <Setter Target="PoeticHint.Margin" Value="0,14,0,0"/>
-                        <Setter Target="PoemLine.FontSize" Value="16"/>
-                      </VisualState.Setters>
+                    <VisualState.Setters>
+                        <Setter Target="SearchArea.Margin" Value="20,30,20,0"/>
+                        <Setter Target="Body.Margin" Value="20,0,20,0"/>
+                        <Setter Target="PoemLine.FontSize" Value="15"/>
+                    </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Wide">
                     <VisualState.StateTriggers>
                         <AdaptiveTrigger MinWindowWidth="900"/>
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="SearchArea.Margin" Value="24,88,24,0"/>
-                        <Setter Target="PoeticHint.Margin" Value="0,18,0,0"/>
-                        <Setter Target="PoemLine.FontSize" Value="18"/>
+                        <Setter Target="SearchArea.Margin" Value="40,52,40,0"/>
+                        <Setter Target="Body.Margin" Value="40,0,40,0"/>
+                        <Setter Target="PoemLine.FontSize" Value="16"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
-        <!--  搜索：只留一行大字和一条发丝线，不套胶囊  -->
+        <!--  搜索：一行大字加一条发丝线  -->
         <Grid x:Name="SearchArea"
               Grid.Row="0"
-              MaxWidth="720"
-              Margin="24,88,24,0"
-              HorizontalAlignment="Center">
+              Margin="40,52,40,0"
+              HorizontalAlignment="Stretch">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <AutoSuggestBox x:Name="AutoSuggestBox" x:Uid="Home_SearchOnlineSongs"
                             Grid.Row="0"
-                            Height="54"
+                            Height="52"
                             HorizontalAlignment="Stretch"
                             AccessKey="S"
                             Background="Transparent"
@@ -95,7 +124,20 @@
                             QueryIcon="Find"
                             QuerySubmitted="{x:Bind ViewModel.SuggestBox_QuerySubmitted}"
                             TextChanged="{x:Bind ViewModel.SuggestBox_TextChanged}">
-                <AutoSuggestBox.KeyboardAccelerators>
+                <AutoSuggestBox.Resources>
+                <SolidColorBrush x:Key="TextControlBackground" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent"/>
+                <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="Transparent"/>
+                <Thickness x:Key="TextControlBorderThemeThickness">0</Thickness>
+                <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                <Thickness x:Key="TextControlThemePadding">0,0,0,0</Thickness>
+            </AutoSuggestBox.Resources>
+            <AutoSuggestBox.KeyboardAccelerators>
                     <KeyboardAccelerator Key="W" Modifiers="Control"/>
                 </AutoSuggestBox.KeyboardAccelerators>
             </AutoSuggestBox>
@@ -106,74 +148,85 @@
                     Opacity="0.55"/>
         </Grid>
 
+        <!--  下半屏：空态时是一句诗加最近搜过的歌，搜完就换成音源和结果  -->
+        <Grid x:Name="Body" Grid.Row="1" Margin="40,0,40,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-        <!--  没输入时：紧贴搜索框外面一句，其余全空  -->
-        <StackPanel x:Name="PoeticHint"
-                    Grid.Row="1"
-                    Margin="0,18,0,0"
-                    HorizontalAlignment="Center"
-                    Spacing="10">
-            <TextBlock x:Name="PoemLine" x:Uid="Search_Poem"
-                       HorizontalAlignment="Center"
-                       CharacterSpacing="150"
-                       FontSize="18"
-                       FontWeight="Light"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Opacity="0.85"/>
-            <TextBlock HorizontalAlignment="Center"
-                       CharacterSpacing="60"
-                       FontSize="11"
-                       Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                       Opacity="0.7"
-                       Text="回车开始，也可以直接粘贴歌曲链接"/>
-        </StackPanel>
+            <Grid x:Name="IdleArea"
+                  Grid.Row="0"
+                  Grid.RowSpan="2"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="0.85*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="1.15*"/>
+                </Grid.RowDefinitions>
+                <StackPanel Grid.Row="1" Spacing="8">
+                    <TextBlock x:Name="PoemLine" x:Uid="Search_Poem"
+                               HorizontalAlignment="Left"
+                               CharacterSpacing="150"
+                               FontSize="16"
+                               FontWeight="Light"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               Opacity="0.8"/>
+                    <TextBlock HorizontalAlignment="Left"
+                               CharacterSpacing="60"
+                               FontSize="11"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                               Opacity="0.65"
+                               Text="回车开始，也可以直接粘贴歌曲链接"/>
+                </StackPanel>
 
-        <!--  开始搜之后才出现：分类和音源并成一行，与搜索框同轴居中  -->
-        <StackPanel x:Name="SearchChrome"
-                    Grid.Row="2"
-                    MaxWidth="720"
-                    Margin="24,20,24,0"
-                    HorizontalAlignment="Center"
-                    Spacing="12"
-                    Visibility="{x:Bind model:Data.OnlineMusicLibrary.KeyWordsTextBlockVisibility, Mode=OneWay}">
-            <SelectorBar x:Name="MainSelectorBar"
-                         HorizontalAlignment="Center"
-                         Loaded="{x:Bind ViewModel.SelectorBar_Loaded}"
-                         SelectionChanged="{x:Bind ViewModel.SelectorBar_SelectionChanged}">
-                <SelectorBarItem x:Name="SelectorBarItemPage1" x:Uid="HaveMusic_Songs" FontSize="15"/>
-                <SelectorBarItem x:Name="SelectorBarItemPage2" x:Uid="HaveMusic_Albums" FontSize="15"/>
-                <SelectorBarItem x:Name="SelectorBarItemPage3" x:Uid="HaveMusic_Artists" FontSize="15"/>
-                <SelectorBarItem x:Name="SelectorBarItemPage4" x:Uid="Home_PlayLists" FontSize="15"/>
-            </SelectorBar>
+                <StackPanel x:Name="HistorySection"
+                            Grid.Row="2"
+                            Margin="0,52,0,0"
+                            Spacing="14">
+                    <TextBlock x:Name="HistoryEmptyHint"
+                               FontSize="11"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                               Opacity="0.55"
+                               Text="搜过的歌会记在这里"/>
+                    <TextBlock x:Name="HistoryTitle"
+                               FontSize="11"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                               Text="最近搜索"/>
+                    <StackPanel x:Name="HistoryChips"
+                                Orientation="Horizontal"
+                                Spacing="10"/>
+                </StackPanel>
+            </Grid>
 
-            <StackPanel HorizontalAlignment="Center"
-                        Orientation="Horizontal"
-                        Spacing="14">
-                <controls:UXRadioButtons x:Name="SourceSlotButtons"
-                                         VerticalAlignment="Center"
-                                         Background="Transparent"
-                                         BorderThickness="0"
-                                         Padding="0"
-                                         SelectedIndex="{x:Bind ViewModel.MusicLibraryIndex, Mode=OneWay}"
-                                         SelectionChanged="{x:Bind ViewModel.MusicLibraryIndex_SelectionChanged}">
-                    <controls:UXRadioButtons.LayoutTemplate>
-                        <DataTemplate>
-                            <primitives:StackLayout Orientation="Horizontal" Spacing="8"/>
-                        </DataTemplate>
-                    </controls:UXRadioButtons.LayoutTemplate>
-                    <controls:UXRadioButtons.Items>
-                        <RadioButton x:Uid="Home_MusicLibrary1"/>
-                        <RadioButton x:Uid="Home_MusicLibrary2"/>
-                        <RadioButton x:Uid="Home_MusicLibrary3"/>
-                        <RadioButton x:Uid="Home_MusicLibrary4"/>
-                        <RadioButton x:Uid="Home_MusicLibrary5"/>
-                        <RadioButton x:Uid="Home_MusicLibrary6"/>
-                        <RadioButton Content="综合"/>
-                    </controls:UXRadioButtons.Items>
-                </controls:UXRadioButtons>
+            <Grid x:Name="SearchChrome"
+                  Grid.Row="0"
+                  Margin="0,16,0,0"
+                  Visibility="{x:Bind model:Data.OnlineMusicLibrary.KeyWordsTextBlockVisibility, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="SourceChips"
+                            Grid.Column="0"
+                            VerticalAlignment="Bottom"
+                            Orientation="Horizontal"
+                            Spacing="20"/>
+
+                <TextBlock x:Name="ResultCount"
+                           Grid.Column="1"
+                           Margin="0,0,14,0"
+                           VerticalAlignment="Center"
+                           FontSize="11"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                           Text="{x:Bind model:Data.OnlineMusicLibrary.MergeSummary, Mode=OneWay}"/>
 
                 <DropDownButton x:Name="QualityButton"
-                                Padding="10,4,10,4"
+                                Grid.Column="2"
+                                Padding="8,4,8,4"
                                 VerticalAlignment="Center"
                                 Background="Transparent"
                                 BorderThickness="0"
@@ -195,98 +248,76 @@
                         </MenuFlyout>
                     </DropDownButton.Flyout>
                 </DropDownButton>
-            </StackPanel>
-        </StackPanel>
+            </Grid>
 
-        <StackPanel x:Name="LibraryNotOpenStackPanel"
-                    Grid.Row="3"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Canvas.ZIndex="2" Orientation="Vertical" Spacing="14"
-                    Visibility="{x:Bind ViewModel.LibraryNotOpenVisibility, Mode=OneWay}">
-            <FontIcon x:Name="LibraryNotOpenFontIcon"
-                      HorizontalAlignment="Center"
-                      FontFamily="{StaticResource UntamedFontFamily}"
-                      Glyph="&#xF439;"/>
-            <TextBlock x:Uid="Home_LibraryNotOpen"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center"
-                       FontSize="20" FontWeight="SemiBold"/>
-            <TextBlock HorizontalAlignment="Center"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Style="{StaticResource BodyTextBlockStyle}"
-                       Text="这个位置还没填地址，去「音源服务」里补一个就能用了"/>
-            <Button HorizontalAlignment="Center"
-                    Click="OpenSourceSettings_Click"
-                    Style="{StaticResource AccentButtonStyle}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                              FontSize="12"
-                              Glyph="&#xE774;"/>
-                    <TextBlock Text="去配置音源"/>
-                </StackPanel>
-            </Button>
-        </StackPanel>
-
-        <Grid x:Name="ResultArea"
-              Grid.Row="3"
-              Margin="0,4,0,0"
-              Visibility="{x:Bind ViewModel.MainGridVisibility, Mode=OneWay}">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <StackPanel Grid.Row="0"
-                        MaxWidth="820"
-                        Margin="24,12,24,0"
-                        HorizontalAlignment="Center"
-                        Spacing="3">
-                <TextBlock x:Name="KeyWordsTextBlock"
-                           HorizontalAlignment="Center"
-                           FontSize="12"
-                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                           TextAlignment="Center"
-                           TextTrimming="WordEllipsis"
-                           Visibility="{x:Bind model:Data.OnlineMusicLibrary.KeyWordsTextBlockVisibility, Mode=OneWay}">
-                    <Run Text="“"/>
-                    <Run Text="{x:Bind model:Data.OnlineMusicLibrary.SearchKeyWords, Mode=OneWay}"/>
-                    <Run Text="”"/>
-                </TextBlock>
-                <TextBlock HorizontalAlignment="Center"
-                           FontSize="11"
-                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                           Opacity="0.75"
-                           Text="{x:Bind model:Data.OnlineMusicLibrary.MergeSummary, Mode=OneWay}"
-                           Visibility="{x:Bind model:Data.OnlineMusicLibrary.KeyWordsTextBlockVisibility, Mode=OneWay}"/>
-            </StackPanel>
-            <ProgressRing Grid.Row="0" Grid.RowSpan="2"
-                          Width="36" Height="36"
-                          Margin="0,20,0,0"
-                          Canvas.ZIndex="1"
-                          IsActive="{x:Bind model:Data.OnlineMusicLibrary.IsSearchProgressRingActive, Mode=OneWay}"/>
-            <StackPanel x:Name="NetworkErrorStackPanel"
-                        Grid.Row="0" Grid.RowSpan="2"
+            <StackPanel x:Name="LibraryNotOpenStackPanel"
+                        Grid.Row="0"
+                        Grid.RowSpan="2"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Canvas.ZIndex="1" Orientation="Horizontal"
-                        Visibility="{x:Bind model:Data.OnlineMusicLibrary.NetworkErrorVisibility, Mode=OneWay}">
-                <FontIcon x:Name="NetworkErrorFontIcon"
+                        Canvas.ZIndex="2" Orientation="Vertical" Spacing="14"
+                        Visibility="{x:Bind ViewModel.LibraryNotOpenVisibility, Mode=OneWay}">
+                <FontIcon x:Name="LibraryNotOpenFontIcon"
+                          HorizontalAlignment="Center"
                           FontFamily="{StaticResource UntamedFontFamily}"
-                          Glyph="&#xEB56;"/>
-                <StackPanel VerticalAlignment="Center" Spacing="8">
-                    <TextBlock x:Uid="Home_ServerError"
-                               FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock x:Uid="Home_UnableToAccess" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    <Button Click="{x:Bind model:Data.OnlineMusicLibrary.RetryButton_Click}" Style="{StaticResource AccentButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
-                                      FontSize="12" Glyph="&#xE72C;"/>
-                            <TextBlock Text="重试"/>
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                          Glyph="&#xF439;"/>
+                <TextBlock x:Uid="Home_LibraryNotOpen"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock HorizontalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Style="{StaticResource BodyTextBlockStyle}"
+                           Text="这个位置还没填地址，去「音源服务」里补一个就能用了"/>
+                <Button HorizontalAlignment="Center"
+                        Click="OpenSourceSettings_Click"
+                        Style="{StaticResource AccentButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
+                                  FontSize="12"
+                                  Glyph="&#xE774;"/>
+                        <TextBlock Text="去配置音源"/>
+                    </StackPanel>
+                </Button>
             </StackPanel>
-            <Frame x:Name="SelectFrame" Grid.Row="1" Margin="0,6,0,0"/>
+
+            <Grid x:Name="ResultArea"
+                  Grid.Row="1"
+                  Margin="0,4,0,0"
+                  Visibility="{x:Bind ViewModel.MainGridVisibility, Mode=OneWay}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <ProgressRing Grid.Row="0" Grid.RowSpan="2"
+                              Width="36" Height="36"
+                              Margin="0,36,0,0"
+                              Canvas.ZIndex="1"
+                              IsActive="{x:Bind model:Data.OnlineMusicLibrary.IsSearchProgressRingActive, Mode=OneWay}"/>
+                <StackPanel x:Name="NetworkErrorStackPanel"
+                            Grid.Row="0" Grid.RowSpan="2"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Canvas.ZIndex="1" Orientation="Horizontal"
+                            Visibility="{x:Bind model:Data.OnlineMusicLibrary.NetworkErrorVisibility, Mode=OneWay}">
+                    <FontIcon x:Name="NetworkErrorFontIcon"
+                              FontFamily="{StaticResource UntamedFontFamily}"
+                              Glyph="&#xEB56;"/>
+                    <StackPanel VerticalAlignment="Center" Spacing="8">
+                        <TextBlock x:Uid="Home_ServerError"
+                                   FontSize="20" FontWeight="SemiBold"/>
+                        <TextBlock x:Uid="Home_UnableToAccess" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <Button Click="{x:Bind model:Data.OnlineMusicLibrary.RetryButton_Click}" Style="{StaticResource AccentButtonStyle}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="{StaticResource UntamedFontFamily}"
+                                          FontSize="12" Glyph="&#xE72C;"/>
+                                <TextBlock Text="重试"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+                <Frame x:Name="SelectFrame" Grid.Row="1" Margin="-40,0,-40,0"/>
+            </Grid>
         </Grid>
     </Grid>
 </Page>

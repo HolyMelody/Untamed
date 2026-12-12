@@ -1,7 +1,6 @@
 using UntamedMusicPlayer.Contracts.Models;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI;
-using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI.Helpers;
 using UntamedMusicPlayer.Services;
 
 namespace UntamedMusicPlayer.OnlineAPIs.Aggregator;
@@ -11,7 +10,7 @@ namespace UntamedMusicPlayer.OnlineAPIs.Aggregator;
 /// </summary>
 public static class AggregatorSongSearchHelper
 {
-    public const byte Limit = 30;
+    public const byte Limit = 100;
 
     /// <summary>
     /// "综合"这个位置的编号：排在六个具体音源后面
@@ -41,6 +40,8 @@ public static class AggregatorSongSearchHelper
             config.Token
         );
         list.SongCount = songs.Count;
+        var sourceName = string.IsNullOrWhiteSpace(config.Name) ? $"音源{sourceSlot}" : config.Name;
+        Data.OnlineMusicLibrary.MergeSummary = songs.Count > 0 ? $"{sourceName} · {songs.Count} 首" : "";
 
         foreach (var song in songs)
         {
@@ -69,27 +70,11 @@ public static class AggregatorSongSearchHelper
         var candidates = new List<IBriefOnlineSongInfo>();
         var sourceCount = 0;
 
-        // 内置网易云
-        try
-        {
-            var cloudList = new CloudOnlineSongInfoList();
-            await CloudSongSearchHelper.SearchSongsAsync(keyWords, cloudList);
-            if (cloudList.Count > 0)
-            {
-                sourceCount++;
-                candidates.AddRange(cloudList);
-            }
-        }
-        catch
-        {
-            // 网易云挂了不影响其它音源
-        }
-
         // 自定义槽位并行问，能用的都问
         var tasks = new List<Task<(byte Slot, List<AggregatorSong> Songs)>>();
-        foreach (var slot in slots.Slots)
+        foreach (var slot in slots.GetSearchableSlots())
         {
-            if (slot.Index == 0 || !slots.IsAvailable(slot.Index))
+            if (!slots.IsAvailable(slot.Index))
             {
                 continue;
             }
@@ -185,9 +170,12 @@ public static class AggregatorSongSearchHelper
         list.HasAllLoaded = true;
 
         Data.OnlineMusicLibrary.MergeSummary =
-            sourceCount > 0
-                ? $"综合 {sourceCount} 个音源 · 合并去重 {duplicateCount} 条"
-                : "";
+            sourceCount > 1
+                ? $"综合 {sourceCount} 个音源 · {merged.Count} 首"
+                    + (duplicateCount > 0 ? $" · 去掉重复 {duplicateCount} 条" : "")
+                : sourceCount == 1
+                    ? $"{merged.Count} 首"
+                    : "音源没有响应，稍后再试一次";
     }
 
     /// <summary>

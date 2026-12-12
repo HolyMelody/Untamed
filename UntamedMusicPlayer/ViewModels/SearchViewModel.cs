@@ -18,8 +18,6 @@ public sealed partial class SearchViewModel : ObservableObject
     private readonly ILocalSettingsService _localSettingsService =
         App.GetService<ILocalSettingsService>();
 
-    private SelectorBar? _selectorBar;
-
     /// <summary>
     /// 页面索引, 0为歌曲, 1为专辑, 2为艺术家, 3为歌单
     /// </summary>
@@ -72,7 +70,13 @@ public sealed partial class SearchViewModel : ObservableObject
         var slots = App.GetService<SourceSlotService>();
         await slots.EnsureLoadedAsync();
         var storedIndex = await LoadMusicLibraryIndex();
-        MusicLibraryIndex = slots.IsAvailable(storedIndex) ? storedIndex : (byte)0;
+        var visible = slots.GetVisibleSources();
+        MusicLibraryIndex =
+            visible.Count > 0 && slots.IsAvailable(storedIndex)
+                ? storedIndex
+                : visible.Count > 0
+                    ? visible[0].Index
+                    : storedIndex;
         RefreshLibraryVisibility();
         Data.SearchPage?.ApplySourceSlotsAsync();
     }
@@ -108,18 +112,11 @@ public sealed partial class SearchViewModel : ObservableObject
         {
             var keyWords = result.Label;
             Data.OnlineMusicLibrary.ClearSuggestResult();
-            var currentSelectedIndex = result.Icon switch
-            {
-                "\uE8D6" => 0,
-                "\uE93C" => 1,
-                "\uE77B" => 2,
-                "\uE728" => 3,
-                _ => 0,
-            };
             Data.OnlineMusicLibrary.SearchKeyWords = keyWords;
-            Navigate(currentSelectedIndex);
+            Navigate(0);
             // 搜索关键词改变时强制重新搜索
             await Data.OnlineMusicLibrary.ForceSearch();
+            await PushHistoryAsync(keyWords);
         }
         else
         {
@@ -127,28 +124,17 @@ public sealed partial class SearchViewModel : ObservableObject
             Data.OnlineMusicLibrary.ClearSuggestResult();
             // 搜索关键词改变时强制重新搜索
             await Data.OnlineMusicLibrary.ForceSearch();
+            await PushHistoryAsync(args.QueryText);
         }
     }
 
-    public void SelectorBar_Loaded(object sender, RoutedEventArgs _)
+    private static async Task PushHistoryAsync(string? keyWords)
     {
-        if (sender is SelectorBar selectorBar)
+        if (string.IsNullOrWhiteSpace(keyWords))
         {
-            _selectorBar = selectorBar;
-            var selectedItem = selectorBar.Items[PageIndex];
-            selectorBar.SelectedItem = selectedItem;
+            return;
         }
-    }
-
-    public void SelectorBar_SelectionChanged(
-        SelectorBar sender,
-        SelectorBarSelectionChangedEventArgs _
-    )
-    {
-        var selectedItem = sender.SelectedItem;
-        var currentSelectedIndex = sender.Items.IndexOf(selectedItem);
-
-        Navigate(currentSelectedIndex);
+        await (Data.SearchPage?.PushSearchHistoryAsync(keyWords) ?? Task.CompletedTask);
     }
 
     public void MusicLibraryIndex_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -166,34 +152,23 @@ public sealed partial class SearchViewModel : ObservableObject
 
     public void Navigate(int currentSelectedIndex)
     {
-        // 自定义聚合音源只有歌曲一栏, 其余分类自动回到歌曲
-        if (MusicLibraryIndex != 0 && currentSelectedIndex > 0)
-        {
-            currentSelectedIndex = 0;
-        }
-        var page = currentSelectedIndex switch
-        {
-            0 => typeof(OnlineSongsPage),
-            1 => typeof(OnlineAlbumsPage),
-            2 => typeof(OnlineArtistsPage),
-            3 => typeof(OnlinePlayListsPage),
-            _ => typeof(OnlineSongsPage),
-        };
-        var slideNavigationTransitionEffect =
-            currentSelectedIndex - PageIndex > 0
-                ? SlideNavigationTransitionEffect.FromRight
-                : SlideNavigationTransitionEffect.FromLeft;
-        PageIndex = (byte)currentSelectedIndex;
-        _selectorBar?.SelectedItem = _selectorBar.Items[currentSelectedIndex];
+        // 只剩歌曲一栏，自定义音源也从来只有歌曲
+        currentSelectedIndex = 0;
+        var page = typeof(OnlineSongsPage);
+        PageIndex = 0;
 
         _ = Data.OnlineMusicLibrary.Search();
-        Data.SearchPage
-            ?.GetFrame()
-            .Navigate(
-                page,
-                null,
-                new SlideNavigationTransitionInfo() { Effect = slideNavigationTransitionEffect }
-            );
+        var frame = Data.SearchPage?.GetFrame();
+        if (frame is null)
+        {
+            return;
+        }
+        // 已经在歌曲列表上就别重开页面，每次搜都重建会漏事件
+        if (frame.Content?.GetType() == page)
+        {
+            return;
+        }
+        frame.Navigate(page);
     }
 
     public async Task<byte> LoadPageIndex()

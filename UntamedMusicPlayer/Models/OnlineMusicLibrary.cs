@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using UntamedMusicPlayer.Contracts.Models;
+using UntamedMusicPlayer.Contracts.Services;
 using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.OnlineAPIs.Aggregator;
 using UntamedMusicPlayer.OnlineAPIs.CloudMusicAPI;
@@ -248,6 +249,10 @@ public sealed partial class OnlineMusicLibrary : ObservableObject
         catch (Exception ex)
         {
             _logger.ZLogInformation(ex, $"在线搜索{SearchKeyWords}时发生错误");
+            // 出错也要把结果区露出来, 不能留一片死掉的空白
+            MergeSummary = "搜索出错，稍后再试一次";
+            KeyWordsTextBlockVisibility = Visibility.Visible;
+            NetworkErrorVisibility = Visibility.Collapsed;
         }
         finally
         {
@@ -398,32 +403,38 @@ public sealed partial class OnlineMusicLibrary : ObservableObject
         }
     }
 
+    /// <summary>
+    /// 输入时的下拉建议：只翻本地搜索历史，一次网络请求都不发，免得输入打顿
+    /// </summary>
     public async Task UpdateSuggestResult()
     {
-        if (!string.IsNullOrWhiteSpace(SuggestKeyWords))
-        {
-            switch (MusicLibraryIndex)
-            {
-                case 0:
-                case 1:
-                case 2:
-                case 3:
-                case 4:
-                case 5:
-                default:
-                    // TODO: 其它 MusicLibraryIndex 分支实现
-                    var cloudList = OnlineSongInfoList as CloudOnlineSongInfoList ?? [];
-                    OnlineSongInfoList = cloudList;
-                    SuggestResultList = await CloudSuggestSearchHelper.GetSuggestAsync(
-                        SuggestKeyWords
-                    );
-                    break;
-            }
-        }
-        else
+        var keyword = SuggestKeyWords.Trim();
+        if (string.IsNullOrWhiteSpace(keyword))
         {
             ClearSuggestResult();
+            return;
         }
+
+        var history =
+            await App.GetService<ILocalSettingsService>().ReadSettingAsync<List<string>>(
+                "SearchHistory"
+            )
+            ?? [];
+        var results = new List<SuggestResult>
+        {
+            new() { Icon = "\uE721", Label = keyword },
+        };
+        foreach (
+            var item in history
+                .Where(t => t.Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                .Where(t => !string.Equals(t, keyword, StringComparison.OrdinalIgnoreCase))
+                .Take(5)
+        )
+        {
+            results.Add(new SuggestResult { Icon = "\uE81C", Label = item });
+        }
+        SuggestResultList = results;
+        await Task.CompletedTask;
     }
 
     public void ClearSuggestResult()

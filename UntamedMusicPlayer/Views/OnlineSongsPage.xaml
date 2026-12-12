@@ -69,19 +69,18 @@
                     </MenuFlyout>
                 </Grid.ContextFlyout>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="30"/>
-                    <ColumnDefinition Width="32"/>
-                    <ColumnDefinition Width="2.2*"/>
+                    <ColumnDefinition Width="26"/>
+                    <ColumnDefinition Width="2.6*"/>
                     <ColumnDefinition Width="1.5*"/>
-                    <ColumnDefinition Width="1.3*"/>
-                    <ColumnDefinition Width="55"/>
-                    <ColumnDefinition Width="70"/>
+                    <ColumnDefinition Width="1.2*"/>
+                    <ColumnDefinition Width="44"/>
+                    <ColumnDefinition Width="58"/>
                 </Grid.ColumnDefinitions>
                 <CheckBox x:Name="ItemCheckBox"
                           Grid.Column="0"
                           IsThreeState="False" Visibility="Collapsed"/>
                 <Button x:Name="PlayButton" x:Uid="Songs_PlayButton"
-                        Grid.Column="1"
+                        Grid.Column="0"
                         Click="PlayButton_Click"
                         Style="{StaticResource SmallPlayButtonStyle}"
                         Visibility="Collapsed">
@@ -91,45 +90,54 @@
                               Glyph="&#xE768;"/>
                 </Button>
                 <TextBlock x:Name="TitleText"
-                           Grid.Column="2"
+                           Grid.Column="1"
                            VerticalAlignment="Center"
-                           FontSize="12"
+                           FontSize="13"
                            Text="{x:Bind Title}"
                            TextTrimming="CharacterEllipsis"
                            ToolTipService.ToolTip="{x:Bind Title}"/>
-                <Button Grid.Column="3"
-                        Background="Transparent" BorderBrush="Transparent"
-                        Click="ShowArtistButton_Click">
-                    <TextBlock x:Name="ArtistText"
-                               FontSize="12"
-                               Text="{x:Bind ArtistsStr}"
-                               TextTrimming="CharacterEllipsis"
-                               ToolTipService.ToolTip="{x:Bind ArtistsStr}"/>
-                </Button>
-                <Button Grid.Column="4"
-                        Background="Transparent" BorderBrush="Transparent"
-                        Click="ShowAlbumButton_Click">
-                    <TextBlock x:Name="AlbumText"
-                               FontSize="12"
-                               Text="{x:Bind Album}"
-                               TextTrimming="CharacterEllipsis"
-                               ToolTipService.ToolTip="{x:Bind Album}"/>
-                </Button>
-                <TextBlock x:Name="YearText"
-                           Grid.Column="5"
-                           HorizontalAlignment="Center"
+                <TextBlock x:Name="ArtistText"
+                           Grid.Column="2"
+                           Margin="8,0,8,0"
                            VerticalAlignment="Center"
                            FontSize="12"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           Text="{x:Bind ArtistsStr}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTipService.ToolTip="{x:Bind ArtistsStr}"/>
+                <TextBlock x:Name="AlbumText"
+                           Grid.Column="3"
+                           Margin="8,0,8,0"
+                           VerticalAlignment="Center"
+                           FontSize="12"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                           Text="{x:Bind Album}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTipService.ToolTip="{x:Bind Album}"/>
+                <TextBlock x:Name="YearText"
+                           Grid.Column="4"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="11"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                            Text="{x:Bind YearStr}"
                            TextTrimming="CharacterEllipsis"
                            ToolTipService.ToolTip="{x:Bind YearStr}"/>
                 <TextBlock x:Name="DurationText"
-                           Grid.Column="6"
+                           Grid.Column="5"
                            Margin="0,0,10,0" HorizontalAlignment="Right"
                            VerticalAlignment="Center"
-                           FontSize="12"
+                           FontSize="11"
+                           Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                            Text="{x:Bind DurationStr}"
                            TextTrimming="CharacterEllipsis"/>
+                <Rectangle x:Name="RowDivider"
+                           Grid.ColumnSpan="6"
+                           Height="1"
+                           VerticalAlignment="Bottom"
+                           Fill="{ThemeResource DividerStrokeColorDefaultBrush}"
+                           Opacity="0.45"
+                           IsHitTestVisible="False"/>
             </Grid>
         </DataTemplate>
     </Page.Resources>
@@ -141,7 +149,7 @@
                         <AdaptiveTrigger MinWindowWidth="0"/>
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="SongListView.Padding" Value="12,0,12,0"/>
+                        <Setter Target="SongListView.Padding" Value="16,0,16,0"/>
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Normal">
@@ -149,7 +157,7 @@
                         <AdaptiveTrigger MinWindowWidth="641"/>
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="SongListView.Padding" Value="52,0,52,0"/>
+                        <Setter Target="SongListView.Padding" Value="40,0,40,0"/>
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -157,19 +165,14 @@
         <ListView x:Name="SongListView"
                   helper:CurrentSongHighlightExtensions.NotPlayingBrush="{ThemeResource TextFillColorPrimaryBrush}"
                   helper:CurrentSongHighlightExtensions.PlayingBrush="{ThemeResource AccentTextFillColorTertiaryBrush}"
-                  helper:ListViewExtensions.ItemCornerRadius="8"
-                  helper:ListViewExtensions.ItemMargin="0,3,0,3"
+                  helper:ListViewExtensions.ItemCornerRadius="6"
+                  helper:ListViewExtensions.ItemMargin="0,1,0,1"
                   CanDragItems="True" IsItemClickEnabled="True"
                   ItemClick="{x:Bind ViewModel.OnlineSongsSongListView_ItemClick}"
                   ItemTemplate="{StaticResource SongListViewTemplate}"
                   ItemsSource="{x:Bind model:Data.OnlineMusicLibrary.OnlineSongInfoList, Mode=OneWay}"
                   Loaded="SongListView_Loaded" SelectionMode="None"
                   Visibility="{x:Bind model:Data.OnlineMusicLibrary.ListViewVisibility, Mode=OneWay}">
-            <interactivity:Interaction.Behaviors>
-                <helper:AlternatingListViewBehavior AlternateBackground="{ThemeResource AlternateBackgroundBrush}"
-                                                    AlternateBorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                    AlternateBorderThickness="1"/>
-            </interactivity:Interaction.Behaviors>
             <ListView.Footer>
                 <ProgressRing Width="25" Height="25"
                               Margin="0,5,0,5"

@@ -42,6 +42,22 @@ public sealed class AggregatorClient
         Timeout = TimeSpan.FromSeconds(15),
     };
 
+    /// <summary>
+    /// 系统代理偶尔会在握手阶段断流, 留一条直连的路兜底
+    /// </summary>
+    private static readonly HttpClient _httpDirect = new(
+        new HttpClientHandler
+        {
+            AutomaticDecompression =
+                DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli,
+            AllowAutoRedirect = true,
+            UseProxy = false,
+        }
+    )
+    {
+        Timeout = TimeSpan.FromSeconds(15),
+    };
+
     private static readonly string[] _searchPaths =
     [
         "api/music/search?q={0}&limit={2}",
@@ -437,30 +453,38 @@ public sealed class AggregatorClient
 
     private static async Task<string?> GetStringUriAsync(Uri uri, string cookie)
     {
-        try
+        // 先走系统代理, 握手失败就直连再试一次, 两个都失败才算真失败
+        foreach (var client in new[] { _http, _httpDirect, _httpDirect })
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, uri);
-            request.Headers.TryAddWithoutValidation(
-                "User-Agent",
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
-            );
-            request.Headers.TryAddWithoutValidation("Accept", "application/json, text/plain, */*");
-            if (!string.IsNullOrWhiteSpace(cookie))
+            try
             {
-                request.Headers.TryAddWithoutValidation("Cookie", cookie.Trim());
+                using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+                request.Headers.TryAddWithoutValidation(
+                    "User-Agent",
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+                );
+                request.Headers.TryAddWithoutValidation(
+                    "Accept",
+                    "application/json, text/plain, */*"
+                );
+                if (!string.IsNullOrWhiteSpace(cookie))
+                {
+                    request.Headers.TryAddWithoutValidation("Cookie", cookie.Trim());
+                }
+                using var response = await client.SendAsync(request);
+                if (!response.IsSuccessStatusCode)
+                {
+                    return null;
+                }
+                return await response.Content.ReadAsStringAsync();
             }
-            using var response = await _http.SendAsync(request);
-            if (!response.IsSuccessStatusCode)
+            catch (Exception ex)
             {
-                return null;
+                _logger.ZLogInformation(ex, $"请求音源失败: {uri}");
+                await Task.Delay(250);
             }
-            return await response.Content.ReadAsStringAsync();
         }
-        catch (Exception ex)
-        {
-            _logger.ZLogInformation(ex, $"请求音源失败: {uri}");
-            return null;
-        }
+        return null;
     }
 
     private static Uri Normalize(string baseUrl)

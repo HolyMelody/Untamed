@@ -141,26 +141,53 @@ public sealed class SourceSlotService
     /// </summary>
     public bool IsAvailable(byte index)
     {
-        if (index == 0 || index == MergedSlotIndex)
+        if (index == MergedSlotIndex)
         {
-            // 综合位置里至少有内置网易云，永远可用
-            return true;
+            // 综合位置只要有任意一个填好的音源就能用
+            return Slots.Any(t =>
+                t.Index is >= 1 and <= 5 && t is { IsEnabled: true, IsConfigured: true }
+            );
+        }
+        if (index == 0)
+        {
+            // 内置网易云在搜索里已经不用了，别再露出来
+            return false;
         }
         var slot = Slots.FirstOrDefault(t => t.Index == index);
         return slot is { IsEnabled: true, IsConfigured: true };
     }
 
     /// <summary>
-    /// "综合"这个位置：内置网易云 + 所有填了地址的音源合成一张结果表
+    /// 搜索页上要露出来的音源：先是"综合"，后面是各个填好的槽位
+    /// </summary>
+    public List<(byte Index, string Name)> GetVisibleSources()
+    {
+        var result = new List<(byte, string)>();
+        if (IsAvailable(MergedSlotIndex))
+        {
+            result.Add((MergedSlotIndex, "综合"));
+        }
+        foreach (
+            var slot in Slots.Where(t => t.Index is >= 1 and <= 5 && t.IsConfigured).OrderBy(t => t.Index)
+        )
+        {
+            var name = string.IsNullOrWhiteSpace(slot.Name) ? $"音源{slot.Index}" : slot.Name;
+            result.Add((slot.Index, name));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// "综合"这个位置的编号：所有填了地址的音源合成一张结果表
     /// </summary>
     public const byte MergedSlotIndex = 6;
 
     /// <summary>
-    /// 综合搜索时要问哪些槽位（0 为内置网易云，其余为配好的自定义音源）
+    /// 综合搜索时要问哪些槽位（只问配好的自定义音源）
     /// </summary>
     public List<SourceSlotConfig> GetSearchableSlots()
     {
-        return [.. Slots.Where(t => t.Index == 0 || IsAvailable(t.Index))];
+        return [.. Slots.Where(t => t.Index is >= 1 and <= 5 && IsAvailable(t.Index))];
     }
 
     /// <summary>
@@ -175,7 +202,7 @@ public sealed class SourceSlotService
         }
         if (index == 0)
         {
-            return (_defaultNeteaseName, true);
+            return ("", false);
         }
         if (!slot.IsConfigured)
         {

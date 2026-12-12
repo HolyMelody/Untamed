@@ -10,6 +10,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using UntamedMusicPlayer.Contracts.Services;
 using UntamedMusicPlayer.Helpers;
 using UntamedMusicPlayer.Messages;
@@ -498,6 +499,53 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
             e.Handled = true;
             return;
         }
+
+        // 正在输入框里打字时, 空格/方向键要留给输入
+        if (IsTextInputFocused())
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case VirtualKey.Space: // 空格: 播放/暂停
+                Data.MusicPlayer.PlayPauseUpdate();
+                e.Handled = true;
+                break;
+            case VirtualKey.Left: // 左: 后退 5 秒
+                Data.MusicPlayer.SeekBySeconds(-5);
+                e.Handled = true;
+                break;
+            case VirtualKey.Right: // 右: 前进 5 秒
+                Data.MusicPlayer.SeekBySeconds(5);
+                e.Handled = true;
+                break;
+            case VirtualKey.Up: // 上: 音量 +5
+                Data.PlayState.Volume = Math.Min(100, Data.PlayState.Volume + 5);
+                e.Handled = true;
+                break;
+            case VirtualKey.Down: // 下: 音量 -5
+                Data.PlayState.Volume = Math.Max(0, Data.PlayState.Volume - 5);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// <summary>
+    /// 当前焦点是否落在文本输入控件里
+    /// </summary>
+    private bool IsTextInputFocused()
+    {
+        var focused = FocusManager.GetFocusedElement(RootGrid.XamlRoot);
+        while (focused is DependencyObject dep)
+        {
+            if (dep is TextBox or RichEditBox or PasswordBox)
+            {
+                return true;
+            }
+            focused = VisualTreeHelper.GetParent(dep);
+        }
+        return false;
     }
 
     /// <summary>

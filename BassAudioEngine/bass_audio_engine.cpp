@@ -113,6 +113,12 @@ namespace
 		BASS_SetConfig(BASS_CONFIG_NET_TIMEOUT, 20000);
 		BASS_SetConfig(BASS_CONFIG_NET_READTIMEOUT, 20000);
 
+		// 抗卡顿: 默认缓冲只有 500ms, UI 线程稍一忙就会断音
+		BASS_SetConfig(BASS_CONFIG_BUFFER, 1500);
+		BASS_SetConfig(BASS_CONFIG_UPDATEPERIOD, 10);
+		// 在线流先攒 10 秒再出声, 宁可起播慢一点也不要中途卡
+		BASS_SetConfig(BASS_CONFIG_NET_PREBUF, 10000);
+
 		g_engine.bassInitialized = true;
 		LoadBassPlugins();
 		return true;

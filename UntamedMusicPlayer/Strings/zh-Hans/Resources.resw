@@ -841,7 +841,7 @@
     <value>源代码</value>
   </data>
   <data name="Settings_Thanks.Header" xml:space="preserve">
-    <value>原作者 LingCore · 源自上游 Untamed Music Player</value>
+    <value>原作者 LingCore · 承接上游 Untamed Music Player 分支</value>
   </data>
   <data name="OnlineSongs_Download.Text" xml:space="preserve">
     <value>下载</value>
@@ -994,7 +994,7 @@
     <value>显示封面</value>
   </data>
   <data name="ImageViewerTitle" xml:space="preserve">
-    <value>无羁 图片查看器</value>
+    <value>飞舟 图片查看器</value>
   </data>
   <data name="ImageViewer_ZoomIn.ToolTipService.ToolTip" xml:space="preserve">
     <value>放大 (↑ / Ctrl+鼠标滚轮向上)</value>

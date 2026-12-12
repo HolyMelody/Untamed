@@ -841,7 +841,7 @@
     <value>Source Code</value>
   </data>
   <data name="Settings_Thanks.Header" xml:space="preserve">
-    <value>Original author LingCore · built upon the upstream Untamed Music Player</value>
+    <value>Original author LingCore · continued from the upstream Untamed Music Player branch</value>
   </data>
   <data name="OnlineSongs_Download.Text" xml:space="preserve">
     <value>Download</value>
@@ -994,7 +994,7 @@
     <value>Show cover</value>
   </data>
   <data name="ImageViewerTitle" xml:space="preserve">
-    <value>Untamed Image Viewer</value>
+    <value>Sampan Image Viewer</value>
   </data>
   <data name="ImageViewer_ZoomIn.ToolTipService.ToolTip" xml:space="preserve">
     <value>Zoom in (↑ / Ctrl+Mouse wheel up)</value>

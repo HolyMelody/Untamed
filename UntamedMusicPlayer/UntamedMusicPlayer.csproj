@@ -4,6 +4,11 @@
 		<TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
 		<TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
 		<RootNamespace>UntamedMusicPlayer</RootNamespace>
+		<AssemblyTitle>Sampan Music 飞舟</AssemblyTitle>
+		<FileDescription>Sampan Music 飞舟</FileDescription>
+		<Product>Sampan Music 飞舟</Product>
+		<Company>HolyMelody</Company>
+		<Copyright>© 2026 Sampan Music</Copyright>
 		<ApplicationIcon>Assets/AppIcon/Icon.ico</ApplicationIcon>
 		<ApplicationManifest>app.manifest</ApplicationManifest>
 		<Platforms>x86;x64;arm64</Platforms>

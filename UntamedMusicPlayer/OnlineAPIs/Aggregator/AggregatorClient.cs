@@ -314,7 +314,7 @@ public sealed class AggregatorClient
         var query =
             $"u={Uri.EscapeDataString(userName.Trim())}"
             + $"&p={Uri.EscapeDataString(token.Trim())}"
-            + "&v=1.16.1&c=Untamed&f=json";
+            + "&v=1.16.1&c=Sampan&f=json";
         if (!string.IsNullOrWhiteSpace(extraQuery))
         {
             query += "&" + extraQuery;

@@ -427,6 +427,24 @@ public sealed partial class AudioEngine : IDisposable
         });
 
     /// <summary>
+    /// 按秒数相对跳转（正数前进，负数后退）
+    /// </summary>
+    public Task SeekBySecondsAsync(double seconds) =>
+        ExecuteOnPlaybackThreadAsync(() =>
+        {
+            var currentPosition = GetPositionSeconds();
+            if (currentPosition >= 0)
+            {
+                var newPosition = Math.Clamp(
+                    currentPosition + seconds,
+                    0,
+                    _state.TotalPlayingTime.TotalSeconds
+                );
+                SetPositionInternal(newPosition);
+            }
+        });
+
+    /// <summary>
     /// 快进30秒
     /// </summary>
     public Task SkipForward30sAsync() =>

@@ -419,6 +419,17 @@ public sealed partial class MusicPlayer : IDisposable
     }
 
     /// <summary>
+    /// 按秒数相对跳转（正数前进，负数后退）
+    /// </summary>
+    public async void SeekBySeconds(double seconds)
+    {
+        _updatable = false;
+        await _audioEngine.SeekBySecondsAsync(seconds);
+        _lyricManager.UpdateCurrentLyric();
+        _updatable = true;
+    }
+
+    /// <summary>
     /// 快进30秒
     /// </summary>
     public async void SkipForward30s()

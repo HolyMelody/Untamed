@@ -180,7 +180,7 @@
             </ScrollViewer>
 
             <Border x:Name="LyricAdjustBorder"
-                    Margin="0,0,30,0" Padding="2,6,2,6"
+                    Margin="0,0,18,0" Padding="2,6,2,6"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}"
@@ -189,9 +189,25 @@
                     PointerEntered="LyricAdjustBorder_PointerEntered"
                     PointerExited="LyricAdjustBorder_PointerExited">
                 <StackPanel Spacing="8">
+                    <Button Width="32" Height="32"
+                            HorizontalAlignment="Center" IsTabStop="False"
+                            Click="IncreaseLyricFontSize_Click"
+                            Style="{StaticResource CircularButtonStyle}"
+                            ToolTipService.Placement="Left"
+                            ToolTipService.ToolTip="歌词字大一点">
+                        <TextBlock FontSize="15" Text="A+"/>
+                    </Button>
+                    <Button Width="32" Height="32"
+                            HorizontalAlignment="Center" IsTabStop="False"
+                            Click="DecreaseLyricFontSize_Click"
+                            Style="{StaticResource CircularButtonStyle}"
+                            ToolTipService.Placement="Left"
+                            ToolTipService.ToolTip="歌词字小一点">
+                        <TextBlock FontSize="11" Text="A-"/>
+                    </Button>
                     <Button x:Uid="Lyric_SlowDownLyric"
                             Width="32" Height="32"
-                            HorizontalAlignment="Center"
+                            HorizontalAlignment="Center" IsTabStop="False"
                             Click="{x:Bind ViewModel.AddLyricAdjustButton_Click}"
                             Style="{StaticResource CircularButtonStyle}"
                             ToolTipService.Placement="Left">

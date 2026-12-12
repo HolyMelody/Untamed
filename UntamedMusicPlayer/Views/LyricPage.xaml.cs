@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Numerics;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -9,6 +10,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media.Imaging;
 using UntamedMusicPlayer.Controls;
 using UntamedMusicPlayer.LyricRenderer;
+using UntamedMusicPlayer.Messages;
 using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.Playback;
 using UntamedMusicPlayer.ViewModels;
@@ -450,13 +452,9 @@ public sealed partial class LyricPage : Page, IDisposable
         }
         _isLyricAdjustBorderShown = isVisible;
 
-        var hiddenOffsetX = (float)(
-            LyricAdjustBorder.ActualWidth + LyricAdjustBorder.Margin.Right + 24
-        );
-        var targetX = isVisible ? 0f : hiddenOffsetX;
-        var targetOpacity = isVisible ? 1f : 0f;
+        // 不整条滑出屏幕: 平时半透明常驻, 靠近时变清晰, 随时能点
+        var targetOpacity = isVisible ? 1f : 0.5f;
 
-        _lyricAdjustBorderVisual.StopAnimation("Translation.X");
         _lyricAdjustBorderVisual.StopAnimation("Opacity");
 
         var compositor = _lyricAdjustBorderVisual.Compositor;
@@ -467,18 +465,38 @@ public sealed partial class LyricPage : Page, IDisposable
                 new Vector2(1f, 1f)
             );
 
-        var slideAnimation = compositor.CreateScalarKeyFrameAnimation();
-        slideAnimation.InsertKeyFrame(1f, targetX, easing);
-        slideAnimation.Duration = TimeSpan.FromMilliseconds(durationMs);
-        slideAnimation.Target = "Translation.X";
-
         var opacityAnimation = compositor.CreateScalarKeyFrameAnimation();
         opacityAnimation.InsertKeyFrame(1f, targetOpacity, easing);
         opacityAnimation.Duration = TimeSpan.FromMilliseconds(durationMs);
         opacityAnimation.Target = "Opacity";
 
-        LyricAdjustBorder.StartAnimation(slideAnimation);
         LyricAdjustBorder.StartAnimation(opacityAnimation);
+        LyricAdjustBorder.StartAnimation(opacityAnimation);
+    }
+
+    /// <summary>
+    /// 歌词字号放大
+    /// </summary>
+    private void IncreaseLyricFontSize_Click(object sender, RoutedEventArgs e) =>
+        ChangeLyricFontSize(4);
+
+    /// <summary>
+    /// 歌词字号缩小
+    /// </summary>
+    private void DecreaseLyricFontSize_Click(object sender, RoutedEventArgs e) =>
+        ChangeLyricFontSize(-4);
+
+    private static void ChangeLyricFontSize(double delta)
+    {
+        var current = Settings.LyricPageCurrentFontSize;
+        var next = Math.Clamp(current + delta, 20, 96);
+        if (Math.Abs(next - current) < 0.01)
+        {
+            return;
+        }
+        Settings.LyricPageCurrentFontSize = next;
+        Settings.LyricPageNotCurrentFontSize = Math.Clamp(next * 0.4, 8, 60);
+        WeakReferenceMessenger.Default.Send(new FontSizeChangeMessage());
     }
 
     private void CoverBtnClickToDetail(object sender, RoutedEventArgs e)

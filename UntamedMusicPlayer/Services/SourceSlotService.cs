@@ -133,7 +133,7 @@ public sealed class SourceSlotService
 
     public SourceSlotConfig Get(byte index)
     {
-        return Slots.First(t => t.Index == index);
+        return Slots.FirstOrDefault(t => t.Index == index) ?? new SourceSlotConfig { Index = index };
     }
 
     /// <summary>
@@ -141,12 +141,26 @@ public sealed class SourceSlotService
     /// </summary>
     public bool IsAvailable(byte index)
     {
-        if (index == 0)
+        if (index == 0 || index == MergedSlotIndex)
         {
+            // 综合位置里至少有内置网易云，永远可用
             return true;
         }
         var slot = Slots.FirstOrDefault(t => t.Index == index);
         return slot is { IsEnabled: true, IsConfigured: true };
+    }
+
+    /// <summary>
+    /// "综合"这个位置：内置网易云 + 所有填了地址的音源合成一张结果表
+    /// </summary>
+    public const byte MergedSlotIndex = 6;
+
+    /// <summary>
+    /// 综合搜索时要问哪些槽位（0 为内置网易云，其余为配好的自定义音源）
+    /// </summary>
+    public List<SourceSlotConfig> GetSearchableSlots()
+    {
+        return [.. Slots.Where(t => t.Index == 0 || IsAvailable(t.Index))];
     }
 
     /// <summary>

@@ -12,7 +12,7 @@
                    PersistenceId="MainWindow"
                    mc:Ignorable="d">
 
-    <Grid x:Name="RootGrid" Background="Transparent">
+    <Grid x:Name="RootGrid" Background="Transparent" KeyDown="RootGrid_KeyDown">
         <Grid.Resources>
             <Storyboard x:Name="ShowInfoBarStoryboard">
                 <DoubleAnimation Storyboard.TargetName="ErrorInfoBar"

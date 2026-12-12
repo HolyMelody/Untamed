@@ -13,7 +13,6 @@ namespace UntamedMusicPlayer.ViewModels;
 
 public sealed partial class RootPlayBarViewModel : ObservableObject
 {
-    public bool IsDesktopLyricWindowStarted { get; set; } = false;
 
     public static RootPlayBarView? RootPlayBarView { get; set; }
 
@@ -143,19 +142,7 @@ public sealed partial class RootPlayBarViewModel : ObservableObject
         Data.ShellPage?.ToggleQueuePanel();
     }
 
-    public void DesktopLyricButton_Click(object _1, RoutedEventArgs _2)
-    {
-        if (!IsDesktopLyricWindowStarted)
-        {
-            Data.DesktopLyricWindow = new DesktopLyricWindow();
-            IsDesktopLyricWindowStarted = true;
-        }
-        else
-        {
-            Data.DesktopLyricWindow?.Dispose();
-            IsDesktopLyricWindowStarted = false;
-        }
-    }
+    public void DesktopLyricButton_Click(object _1, RoutedEventArgs _2) { }
 
     public void PlayButton_Click(object _1, RoutedEventArgs _2)
     {
@@ -251,3 +238,5 @@ public sealed partial class RootPlayBarViewModel : ObservableObject
         }
     }
 }
+
+

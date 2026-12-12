@@ -26,6 +26,18 @@ public sealed partial class RootPlayBarView : UserControl
         ViewModel = App.GetService<RootPlayBarViewModel>();
         Data.RootPlayBarView = this;
         _ = InitializeQualityChipAsync();
+
+        Data.PlayState.PropertyChanged += PlayState_PropertyChanged;
+        Data.PlaylistLibrary.FavoriteChanged += RefreshFavoriteGlyph;
+        RefreshFavoriteGlyph();
+    }
+
+    private void PlayState_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(SharedPlaybackState.CurrentSong) or nameof(SharedPlaybackState.CurrentBriefSong))
+        {
+            RefreshFavoriteGlyph();
+        }
     }
 
     private async Task InitializeQualityChipAsync()
@@ -262,6 +274,37 @@ public sealed partial class RootPlayBarView : UserControl
 
     private void CoverBtnClickToDetail(object sender, RoutedEventArgs e) =>
         ViewModel.DetailModeUpdate();
+
+    #region 喜欢
+
+    private void FavoriteButton_Click(object sender, RoutedEventArgs e) => ToggleFavoriteCurrent();
+
+    private async void ToggleFavoriteCurrent()
+    {
+        var song = Data.PlayState.CurrentSong;
+        if (song is null)
+        {
+            return;
+        }
+        await Data.PlaylistLibrary.ToggleFavoriteAsync(song);
+        RefreshFavoriteGlyph();
+    }
+
+    /// <summary>
+    /// 当前这首歌在不在"我喜欢的音乐"里，实心/空心
+    /// </summary>
+    public void RefreshFavoriteGlyph()
+    {
+        if (FavoriteOutline is null || FavoriteFill is null)
+        {
+            return;
+        }
+        var isFavorite = Data.PlaylistLibrary.IsFavorite(Data.PlayState.CurrentSong);
+        FavoriteFill.Visibility = isFavorite ? Visibility.Visible : Visibility.Collapsed;
+        FavoriteOutline.Visibility = isFavorite ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    #endregion
 
     private void AddToSubItem_Loaded(object sender, RoutedEventArgs e)
     {

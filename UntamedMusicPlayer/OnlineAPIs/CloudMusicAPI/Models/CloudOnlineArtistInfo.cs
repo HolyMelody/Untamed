@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media.Imaging;
 using UntamedMusicPlayer.Contracts.Models;
@@ -50,7 +51,7 @@ public class BriefCloudOnlineArtistInfo : IBriefOnlineArtistInfo
         return await CreateFromIDAsync(briefInfo.ArtistID);
     }
 
-    public static async Task<BriefCloudOnlineArtistInfo> CreateFromIDAsync(long artistID)
+    public static async Task<BriefCloudOnlineArtistInfo?> CreateFromIDAsync(long artistID)
     {
         var api = App.GetService<CloudMusicApiService>();
         var (_, result) = await api.RequestAsync(
@@ -62,11 +63,16 @@ public class BriefCloudOnlineArtistInfo : IBriefOnlineArtistInfo
                 { "offset", "0" },
             }
         );
+        // 歌手接口偶尔返回空体, 没有 artist 节点就直接放弃, 别让上层拿到空引用
+        if (result is null || result["artist"] is not JsonObject artistNode)
+        {
+            return null;
+        }
         var info = new BriefCloudOnlineArtistInfo
         {
             ID = artistID,
-            Name = (string)result["artist"]!["name"]!,
-            CoverPath = (string)result["artist"]!["picUrl"]!,
+            Name = artistNode["name"]?.ToString() ?? "",
+            CoverPath = artistNode["picUrl"]?.ToString() ?? "",
         };
         if (!string.IsNullOrEmpty(info.CoverPath))
         {

@@ -68,5 +68,15 @@ public sealed partial class AudioEngine
         [LibraryImport(NativeLibraryName, EntryPoint = "BaeIsLastErrorBusy")]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool IsLastErrorBusy();
+
+        [DllImport(NativeLibraryName, EntryPoint = "BaeSetEqualizer")]
+        internal static extern void SetEqualizer(
+            int isOn,
+            double band1,
+            double band2,
+            double band3,
+            double band4,
+            double band5
+        );
     }
 }

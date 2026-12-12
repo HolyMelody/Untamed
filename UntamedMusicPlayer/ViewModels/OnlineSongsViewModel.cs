@@ -80,15 +80,22 @@ public sealed class OnlineSongsViewModel
 
     public async void ShowArtistButton_Click(IBriefOnlineSongInfo info)
     {
-        var onlineArtistInfo = await IBriefOnlineArtistInfo.CreateFromSongInfoAsync(info);
-        if (onlineArtistInfo is not null)
+        try
         {
-            Data.SelectedOnlineArtist = onlineArtistInfo;
-            Data.ShellPage!.Navigate(
-                nameof(OnlineArtistDetailPage),
-                "",
-                new SuppressNavigationTransitionInfo()
-            );
+            var onlineArtistInfo = await IBriefOnlineArtistInfo.CreateFromSongInfoAsync(info);
+            if (onlineArtistInfo is not null)
+            {
+                Data.SelectedOnlineArtist = onlineArtistInfo;
+                Data.ShellPage!.Navigate(
+                    nameof(OnlineArtistDetailPage),
+                    "",
+                    new SuppressNavigationTransitionInfo()
+                );
+            }
+        }
+        catch (Exception)
+        {
+            // 歌手资料拿不到就安静地留在这页, 不要弹未处理异常
         }
     }
 }

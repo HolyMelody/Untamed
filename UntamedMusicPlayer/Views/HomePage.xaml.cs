@@ -16,6 +16,8 @@ public sealed partial class HomePage : Page
         ViewModel = App.GetService<HomeViewModel>();
         InitializeComponent();
         Data.HomePage = this;
+        Host.SizeChanged += (_, e) =>
+            ContentRoot.Width = Math.Clamp(e.NewSize.Width, 0, 900);
     }
 
     private void RecentList_ItemClick(object sender, ItemClickEventArgs e)

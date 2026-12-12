@@ -138,15 +138,64 @@ public sealed partial class PlayQueuePage : Page
         var grid = sender as Grid;
         (grid?.FindName("ItemCheckBox") as CheckBox)?.Visibility = Visibility.Visible;
         (grid?.FindName("PlayButton") as Button)?.Visibility = Visibility.Visible;
+        (grid?.FindName("RowFavorite") as Button)?.Visibility = Visibility.Visible;
         (grid?.FindName("MusicFontIcon") as FontIcon)?.Visibility = Visibility.Collapsed;
         (grid?.FindName("PlayingFontIcon") as FontIcon)?.Visibility = Visibility.Collapsed;
     }
+
+    #region 行内喜欢
+
+    private void RowFavorite_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: IndexedPlayQueueSong info } button)
+        {
+            ApplyRowHeart(button, Data.PlaylistLibrary.IsFavorite(info.Song));
+        }
+    }
+
+    private void RowFavorite_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: IndexedPlayQueueSong info } button)
+        {
+            return;
+        }
+        _ = ToggleRowFavoriteAsync(button, info);
+    }
+
+    private async Task ToggleRowFavoriteAsync(Button button, IndexedPlayQueueSong info)
+    {
+        var isFavorite = await Data.PlaylistLibrary.ToggleFavoriteAsync(info.Song);
+        ApplyRowHeart(button, isFavorite);
+        Data.RootPlayBarView?.RefreshFavoriteGlyph();
+    }
+
+    /// <summary>
+    /// 实心 = 已收藏，空心 = 没收藏。两个 Path 换显隐，比改画刷省事
+    /// </summary>
+    private static void ApplyRowHeart(Button button, bool isFavorite)
+    {
+        if (button.Content is not Grid grid || grid.Children.Count < 2)
+        {
+            return;
+        }
+        if (
+            grid.Children[0] is Microsoft.UI.Xaml.Shapes.Path outline
+            && grid.Children[1] is Microsoft.UI.Xaml.Shapes.Path fill
+        )
+        {
+            fill.Visibility = isFavorite ? Visibility.Visible : Visibility.Collapsed;
+            outline.Visibility = isFavorite ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
+
+    #endregion
 
     private void Grid_PointerExited(object sender, PointerRoutedEventArgs e)
     {
         var grid = sender as Grid;
         (grid?.FindName("ItemCheckBox") as CheckBox)?.Visibility = Visibility.Collapsed;
         (grid?.FindName("PlayButton") as Button)?.Visibility = Visibility.Collapsed;
+        (grid?.FindName("RowFavorite") as Button)?.Visibility = Visibility.Collapsed;
         (grid?.FindName("MusicFontIcon") as FontIcon)?.Visibility = Visibility.Visible;
         if (
             grid?.FindName("PlayingFontIcon") is FontIcon playingFontIcon

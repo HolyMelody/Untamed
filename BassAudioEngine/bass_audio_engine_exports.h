@@ -23,3 +23,4 @@ BAE_API double WINAPI BaeGetPositionSeconds();
 BAE_API BOOL WINAPI BaeSetPositionSeconds(double targetSeconds);
 BAE_API int WINAPI BaeGetLastError();
 BAE_API BOOL WINAPI BaeIsLastErrorBusy();
+BAE_API void WINAPI BaeSetEqualizer(BOOL isOn, double band1, double band2, double band3, double band4, double band5);

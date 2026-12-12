@@ -32,6 +32,10 @@ namespace
 		float currentVolume{1.0F};
 		BassAudioEngineCallback playbackEndedCallback{};
 		BassAudioEngineCallback playbackFailedCallback{};
+		bool eqEnabled{};
+		std::array<float, 5> eqGains{};	  // dB, 依次 62 / 250 / 1000 / 4000 / 16000 Hz
+		HSTREAM eqOwner{};				  // 效果器挂在哪个流上
+		std::array<HFX, 5> eqHandles{};	  // 五段效果器句柄
 	};
 
 	EngineState g_engine{};
@@ -380,6 +384,78 @@ namespace
 	}
 
 	// -----------------------------------------------------------------
+	// 五段均衡：每段一个 BASS_FX_BFX_PEAKEQ，挂在最终输出的那个流上
+	// -----------------------------------------------------------------
+
+	// 62 / 250 / 1000 / 4000 / 16000 Hz：低、中低、中、中高、高，五个点正好各管一段
+	constexpr std::array<float, 5> _eqCenters{62.0F, 250.0F, 1000.0F, 4000.0F, 16000.0F};
+
+	void RemoveEqualizerUnsafe()
+	{
+		if (g_engine.eqOwner != 0)
+		{
+			for (auto &handle : g_engine.eqHandles)
+			{
+				if (handle != 0)
+				{
+					BASS_ChannelRemoveFX(g_engine.eqOwner, handle);
+					handle = 0;
+				}
+			}
+		}
+		g_engine.eqOwner = 0;
+	}
+
+	/// <summary>
+	/// 把当前增益挂到输出流上。独占模式挂 mixer，共享模式挂 tempo 流。
+	/// 换歌会重建流，效果器随旧流一起被释放，所以这里先判断 owner 是否还是同一根流。
+	/// </summary>
+	void ApplyEqualizerUnsafe()
+	{
+		const HSTREAM target = (g_engine.exclusiveMode && g_engine.mixerHandle != 0)
+			? g_engine.mixerHandle
+			: g_engine.fxHandle;
+
+		if (target != g_engine.eqOwner)
+		{
+			// 旧流已经释放，句柄作废，直接清零
+			g_engine.eqHandles.fill(0);
+			g_engine.eqOwner = 0;
+		}
+
+		RemoveEqualizerUnsafe();
+
+		if (target == 0 || !g_engine.eqEnabled)
+		{
+			return;
+		}
+
+		g_engine.eqOwner = target;
+		for (int i = 0; i < 5; i++)
+		{
+			const float gain = g_engine.eqGains[i];
+			// 不动的那一段就不挂效果器，省一点 CPU
+			if (gain > -0.1F && gain < 0.1F)
+			{
+				continue;
+			}
+			const HFX fx = BASS_ChannelSetFX(target, BASS_FX_BFX_PEAKEQ, 0);
+			if (fx == 0)
+			{
+				continue;
+			}
+			BASS_BFX_PEAKEQ parameter{};
+			parameter.fBandwidth = 0.0F;
+			parameter.fQ = 0.7F;
+			parameter.fCenter = _eqCenters[i];
+			parameter.fGain = gain;
+			parameter.lChannel = BASS_BFX_CHANALL;
+			BASS_FXSetParameters(fx, &parameter);
+			g_engine.eqHandles[i] = fx;
+		}
+	}
+
+	// -----------------------------------------------------------------
 	// Initialize WASAPI exclusive output with the mixer pipeline
 	// -----------------------------------------------------------------
 
@@ -440,6 +516,9 @@ namespace
 
 		// Apply saved volume via DSP volume on the mixer
 		ApplyVolumeUnsafe(g_engine.currentVolume);
+
+		// 输出换成了 mixer 流，把均衡器挂到新流上
+		ApplyEqualizerUnsafe();
 
 		return true;
 	}
@@ -539,6 +618,9 @@ BOOL WINAPI BaeLoadSong(const wchar_t *path, BOOL isOnline, BOOL isExclusiveMode
 		const QWORD lengthBytes = BASS_ChannelGetLength(g_engine.fxHandle, BASS_POS_BYTE);
 		*totalSeconds = BASS_ChannelBytes2Seconds(g_engine.fxHandle, lengthBytes);
 	}
+
+	// 新流建好后把均衡器接回去（开关和增益都存在引擎里，换歌不需要外面再通知）
+	ApplyEqualizerUnsafe();
 
 	return TRUE;
 }
@@ -711,5 +793,21 @@ int WINAPI BaeGetLastError()
 BOOL WINAPI BaeIsLastErrorBusy()
 {
 	return BASS_ErrorGetCode() == BASS_ERROR_BUSY ? TRUE : FALSE;
+}
+
+void WINAPI BaeSetEqualizer(BOOL isOn, double band1, double band2, double band3, double band4, double band5)
+{
+	const std::lock_guard lock{g_engineMutex};
+
+	g_engine.eqEnabled = isOn ? true : false;
+	g_engine.eqGains = {
+		static_cast<float>(band1),
+		static_cast<float>(band2),
+		static_cast<float>(band3),
+		static_cast<float>(band4),
+		static_cast<float>(band5),
+	};
+
+	ApplyEqualizerUnsafe();
 }
 

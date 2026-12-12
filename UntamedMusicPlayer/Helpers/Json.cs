@@ -19,6 +19,7 @@ namespace UntamedMusicPlayer.Helpers;
 [JsonSerializable(typeof(ulong))]
 [JsonSerializable(typeof(float))]
 [JsonSerializable(typeof(double))]
+[JsonSerializable(typeof(double[]))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(Color))]
 [JsonSerializable(typeof(List<string>))]

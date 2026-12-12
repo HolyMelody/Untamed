@@ -19,6 +19,11 @@ public sealed partial class PlaylistInfo
     public long ModifiedDate { get; set; }
     public ObservableCollection<IndexedPlaylistSong> SongList { get; set; } = [];
     public bool IsCoverEdited { get; set; } = false;
+
+    /// <summary>
+    /// 是不是"我喜欢的音乐"。这个歌单固定在列表第一位，不能改名也不能删
+    /// </summary>
+    public bool IsFavorites { get; set; } = false;
     public List<string> CoverPaths { get; set; } = new(4);
 
     [MemoryPackConstructor]

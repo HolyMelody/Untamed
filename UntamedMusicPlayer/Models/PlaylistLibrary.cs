@@ -24,9 +24,112 @@ public sealed partial class PlaylistLibrary : ObservableRecipient
     {
         Playlists = await Task.Run(() => FileManager.LoadPlaylistDataAsync());
         HasLoaded = true;
+        EnsureFavorites();
         CoverManager.ForceAllPlaylistCoversRefresh();
         Messenger.Send(new HavePlaylistMessage(Playlists.Count > 0));
     }
+
+    #region 我喜欢的音乐
+
+    public const string FavoritesName = "我喜欢的音乐";
+
+    private PlaylistInfo? _favorites;
+
+    /// <summary>
+    /// "我喜欢的音乐"。第一次用之前先确保它存在并排在第一位
+    /// </summary>
+    public PlaylistInfo Favorites => _favorites ??= EnsureFavorites();
+
+    private PlaylistInfo EnsureFavorites()
+    {
+        var existing =
+            Playlists.AsValueEnumerable().FirstOrDefault(p => p.IsFavorites)
+            ?? Playlists.AsValueEnumerable().FirstOrDefault(p => p.Name == FavoritesName);
+        if (existing is not null)
+        {
+            existing.IsFavorites = true;
+            existing.Name = FavoritesName;
+            MoveToTop(existing);
+            _favorites = existing;
+            return existing;
+        }
+
+        var info = new PlaylistInfo(FavoritesName) { IsFavorites = true };
+        Playlists.Insert(0, info);
+        _favorites = info;
+        _ = FileManager.SavePlaylistDataAsync(Playlists);
+        return info;
+    }
+
+    private void MoveToTop(PlaylistInfo info)
+    {
+        if (Playlists.IndexOf(info) > 0)
+        {
+            Playlists.Remove(info);
+            Playlists.Insert(0, info);
+        }
+    }
+
+    /// <summary>
+    /// 两首歌算不算同一首：先看路径，路径没有或者对不上再看"标题 + 歌手"
+    /// </summary>
+    public static bool IsSameSong(IBriefSongInfoBase a, IBriefSongInfoBase b)
+    {
+        if (
+            !string.IsNullOrWhiteSpace(a.Path)
+            && string.Equals(a.Path, b.Path, StringComparison.OrdinalIgnoreCase)
+        )
+        {
+            return true;
+        }
+        return string.Equals(a.Title?.Trim(), b.Title?.Trim(), StringComparison.Ordinal)
+            && string.Equals(
+                a.ArtistsStr?.Trim(),
+                b.ArtistsStr?.Trim(),
+                StringComparison.OrdinalIgnoreCase
+            );
+    }
+
+    public bool IsFavorite(IBriefSongInfoBase? song)
+    {
+        if (song is null)
+        {
+            return false;
+        }
+        return Favorites.SongList.AsValueEnumerable().Any(t => IsSameSong(t.Song, song));
+    }
+
+    /// <summary>
+    /// 收藏状态变化，播放条据此刷新红心
+    /// </summary>
+    public event Action? FavoriteChanged;
+
+    /// <summary>
+    /// 一键收藏 / 取消收藏，返回操作后是否已在"我喜欢"
+    /// </summary>
+    public async Task<bool> ToggleFavoriteAsync(IBriefSongInfoBase song)
+    {
+        var favorites = Favorites;
+        var existing = favorites
+            .SongList.AsValueEnumerable()
+            .FirstOrDefault(t => IsSameSong(t.Song, song));
+        if (existing is not null)
+        {
+            await favorites.Delete(existing);
+            Messenger.Send(new PlaylistChangeMessage(favorites));
+            _ = FileManager.SavePlaylistDataAsync(Playlists);
+            FavoriteChanged?.Invoke();
+            return false;
+        }
+        await favorites.Add(song);
+        Messenger.Send(new HavePlaylistMessage(Playlists.Count > 0));
+        Messenger.Send(new PlaylistChangeMessage(favorites));
+        _ = FileManager.SavePlaylistDataAsync(Playlists);
+        FavoriteChanged?.Invoke();
+        return true;
+    }
+
+    #endregion
 
     public PlaylistInfo? NewPlaylist(string? name)
     {
@@ -37,7 +140,7 @@ public sealed partial class PlaylistLibrary : ObservableRecipient
         var uniqueName = GetUniquePlaylistName(name);
         var info = new PlaylistInfo(uniqueName);
         Playlists.Add(info);
-        Playlists = [.. Playlists.AsValueEnumerable().OrderBy(p => p.Name, new TitleComparer())];
+        SortPlaylists();
         Messenger.Send(new HavePlaylistMessage(true));
         Messenger.Send(
             new LogMessage(
@@ -64,13 +167,31 @@ public sealed partial class PlaylistLibrary : ObservableRecipient
                 Playlists.Add(newInfo);
             }
         }
-        Playlists = [.. Playlists.AsValueEnumerable().OrderBy(p => p.Name, new TitleComparer())];
+        Playlists = [.. Playlists.AsValueEnumerable().OrderBy(p => p.IsFavorites ? 0 : 1).ThenBy(p => p.Name, new TitleComparer())];
         Messenger.Send(new HavePlaylistMessage(true));
         _ = FileManager.SavePlaylistDataAsync(Playlists);
     }
 
+    /// <summary>
+    /// 排序：我喜欢的音乐永远第一，其余按名字
+    /// </summary>
+    public void SortPlaylists()
+    {
+        Playlists =
+        [
+            .. Playlists
+                .AsValueEnumerable()
+                .OrderBy(p => p.IsFavorites ? 0 : 1)
+                .ThenBy(p => p.Name, new TitleComparer()),
+        ];
+    }
+
     public void DeletePlaylist(PlaylistInfo info)
     {
+        if (info.IsFavorites)
+        {
+            return;
+        }
         CoverManager.ForcePlaylistCoverRefresh(info);
         info.PrepareForRemoval();
         Playlists.Remove(info);

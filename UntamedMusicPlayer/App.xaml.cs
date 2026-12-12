@@ -107,7 +107,7 @@ public sealed partial class App : Application
                     services.AddSingleton<OnlineAlbumDetailViewModel>();
                     services.AddSingleton<OnlineArtistDetailViewModel>();
                     services.AddSingleton<OnlinePlayListDetailViewModel>();
-                    services.AddTransient<DesktopLyricViewModel>();
+            
 
                     // Configuration
                     services
@@ -161,3 +161,4 @@ public sealed partial class App : Application
         e.Handled = true;
     }
 }
+

@@ -88,6 +88,12 @@ public sealed partial class OnlineMusicLibrary : ObservableObject
     [ObservableProperty]
     public partial List<SuggestResult> SuggestResultList { get; set; } = [];
 
+    /// <summary>
+    /// 综合搜索的合并说明，例如"综合 3 个音源 · 合并去重 12 条"
+    /// </summary>
+    [ObservableProperty]
+    public partial string MergeSummary { get; set; } = "";
+
     public async Task Search()
     {
         if (string.IsNullOrWhiteSpace(SearchKeyWords))
@@ -122,6 +128,18 @@ public sealed partial class OnlineMusicLibrary : ObservableObject
         IsSearchProgressRingActive = true;
         try
         {
+            // 综合：所有能用的音源一起搜，合并去重成一张表
+            if (MusicLibraryIndex == AggregatorSongSearchHelper.MergedIndex && PageIndex == 0)
+            {
+                var mergedList = OnlineSongInfoList as CloudOnlineSongInfoList ?? [];
+                OnlineSongInfoList = mergedList;
+                await AggregatorSongSearchHelper.SearchMergedSongsAsync(SearchKeyWords, mergedList);
+                _lastSearchKeyWords = SearchKeyWords;
+                _lastMusicLibraryIndex = MusicLibraryIndex;
+                KeyWordsTextBlockVisibility = Visibility.Visible;
+                ListViewVisibility = Visibility.Visible;
+                return;
+            }
             // 自定义聚合音源目前只支持歌曲搜索
             if (MusicLibraryIndex != 0 && PageIndex == 0)
             {

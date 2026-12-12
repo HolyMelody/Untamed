@@ -140,9 +140,9 @@ public static class Settings
     }
 
     /// <summary>
-    /// 桌面歌词窗口位置：记住上次拖到的地方
+    /// 灵动岛位置：记住上次拖到的地方
     /// </summary>
-    public static double DesktopLyricX
+    public static double IslandX
     {
         get;
         set
@@ -150,12 +150,12 @@ public static class Settings
             if (field != value)
             {
                 field = value;
-                _localSettingsService.SaveSettingAsync(nameof(DesktopLyricX), value);
+                _localSettingsService.SaveSettingAsync(nameof(IslandX), value);
             }
         }
     } = double.NaN;
 
-    public static double DesktopLyricY
+    public static double IslandY
     {
         get;
         set
@@ -163,7 +163,7 @@ public static class Settings
             if (field != value)
             {
                 field = value;
-                _localSettingsService.SaveSettingAsync(nameof(DesktopLyricY), value);
+                _localSettingsService.SaveSettingAsync(nameof(IslandY), value);
             }
         }
     } = double.NaN;
@@ -327,6 +327,34 @@ public static class Settings
             }
         }
     }
+    /// <summary>
+    /// 均衡器五段增益 (dB), 依次为 62Hz / 250Hz / 1kHz / 4kHz / 16kHz
+    /// </summary>
+    public static double[] EqualizerBands
+    {
+        get;
+        set
+        {
+            field = value;
+            _localSettingsService.SaveSettingAsync(nameof(EqualizerBands), value);
+        }
+    } = [0, 0, 0, 0, 0];
+
+    /// <summary>
+    /// 上一次用的均衡器预设 (0 为自定义)
+    /// </summary>
+    public static int EqualizerPreset
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                _localSettingsService.SaveSettingAsync(nameof(EqualizerPreset), value);
+            }
+        }
+    } = 0;
     #endregion
 
     public static async Task InitializeAsync()
@@ -415,6 +443,22 @@ public static class Settings
                 nameof(IsEqualizerOn)
             );
             IsMoveNearby = await _localSettingsService.ReadSettingAsync<bool>(nameof(IsMoveNearby));
+            EqualizerBands =
+                await _localSettingsService.ReadSettingAsync<double[]>(nameof(EqualizerBands))
+                ?? [0, 0, 0, 0, 0];
+            if (EqualizerBands.Length != 5)
+            {
+                EqualizerBands = [0, 0, 0, 0, 0];
+            }
+            EqualizerPreset = await _localSettingsService.ReadSettingAsync<int>(
+                nameof(EqualizerPreset)
+            );
+            if (Data.MusicPlayer is not null)
+            {
+                Data.MusicPlayer.RefreshEqualizer();
+            }
         });
     }
 }
+
+

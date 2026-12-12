@@ -673,17 +673,6 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
         var nextItem = new MenuFlyoutItem { Text = "下一曲", Icon = new FontIcon { Glyph = "\uE893" } };
         nextItem.Click += (_, _) => Data.MusicPlayer.PlayNextSong();
 
-        var lyricItem = new MenuFlyoutItem
-        {
-            Text =
-                Data.RootPlayBarViewModel?.IsDesktopLyricWindowStarted == true
-                    ? "关闭桌面歌词"
-                    : "开启桌面歌词",
-            Icon = new FontIcon { Glyph = "\uE8D6" },
-        };
-        lyricItem.Click += (_, _) =>
-            Data.RootPlayBarViewModel?.DesktopLyricButton_Click(null!, null!);
-
         var exitItem = new MenuFlyoutItem { Text = "退出飞舟", Icon = new FontIcon { Glyph = "\uE89F" } };
         exitItem.Click += (_, _) => ExitFromTray();
 
@@ -693,7 +682,7 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
         menu.Items.Add(playItem);
         menu.Items.Add(nextItem);
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(lyricItem);
+
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(exitItem);
         return menu;
@@ -736,7 +725,7 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
             args.Cancel = true;
             sender.Hide(); // 立即隐藏窗口，提升视觉响应
             await Data.MusicPlayer.Pause(); // 立即停止音乐播放
-            Data.DesktopLyricWindow?.Dispose(); // 立即关闭桌面歌词
+            Data.MiniPlayerWindow?.Close(); // 立即关闭灵动岛
             if (Data.ImageViewerWindows is not null) // 立即关闭图片查看器
             {
                 foreach (var window in Data.ImageViewerWindows.Values)
@@ -762,6 +751,29 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
             _isClosingWorkDone = true;
             Close(); // 此时真正触发关闭
         }
+    }
+
+    /// <summary>
+    /// 空格 = 播放 / 暂停；输入框里还按空格就照常打空格
+    /// </summary>
+    private void RootGrid_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Space)
+        {
+            return;
+        }
+        if (
+            e.OriginalSource
+            is Microsoft.UI.Xaml.Controls.TextBox
+                or Microsoft.UI.Xaml.Controls.AutoSuggestBox
+                or Microsoft.UI.Xaml.Controls.RichEditBox
+                or Microsoft.UI.Xaml.Controls.PasswordBox
+        )
+        {
+            return;
+        }
+        e.Handled = true;
+        Data.MusicPlayer.PlayPauseUpdate();
     }
 
     /// <summary>
@@ -821,4 +833,6 @@ public sealed partial class MainWindow : WindowEx, IRecipient<LogMessage>
         }
     }
 }
+
+
 

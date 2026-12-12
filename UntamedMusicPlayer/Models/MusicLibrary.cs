@@ -21,7 +21,20 @@ public sealed partial class MusicLibrary : ObservableRecipient
     /// <summary>
     /// 调度器队列
     /// </summary>
-    private readonly DispatcherQueue _dispatcher = DispatcherQueue.GetForCurrentThread();
+    private readonly DispatcherQueue? _dispatcher = DispatcherQueue.GetForCurrentThread();
+
+    /// <summary>
+    /// 回到 UI 线程发消息; 构造时若是后台线程拿不到队列, 就各自现取, 绝不空引用
+    /// </summary>
+    private void Post(Action action)
+    {
+        var queue = _dispatcher ?? DispatcherQueue.GetForCurrentThread();
+        if (queue is null)
+        {
+            return;
+        }
+        queue.TryEnqueue(() => action());
+    }
 
     /// <summary>
     /// 信号量, 只允许一个线程访问
@@ -139,7 +152,7 @@ public sealed partial class MusicLibrary : ObservableRecipient
                     Artists = libraryData.Artists;
                     Genres = libraryData.Genres;
                     _musicFolders = libraryData.MusicFolders;
-                    _dispatcher.TryEnqueue(() =>
+                    Post(() =>
                         Messenger.Send(new HaveMusicMessage(!Songs.IsEmpty))
                     );
                 }
@@ -165,7 +178,7 @@ public sealed partial class MusicLibrary : ObservableRecipient
                             .Concat(["SongInfo_AllGenres".GetLocalized()])
                             .OrderBy(x => x, new GenreComparer()),
                     ];
-                    _dispatcher.TryEnqueue(() =>
+                    Post(() =>
                         Messenger.Send(new HaveMusicMessage(!Songs.IsEmpty))
                     );
                     _musicGenres.Clear();
@@ -194,7 +207,7 @@ public sealed partial class MusicLibrary : ObservableRecipient
             await _librarySemaphore.WaitAsync();
             try
             {
-                _dispatcher.TryEnqueue(() => IsProgressRingActive = true);
+                Post(() => IsProgressRingActive = true);
                 Songs.Clear();
                 Artists.Clear();
                 Albums.Clear();
@@ -219,7 +232,7 @@ public sealed partial class MusicLibrary : ObservableRecipient
                         .Concat(["SongInfo_AllGenres".GetLocalized()])
                         .OrderBy(x => x, new GenreComparer()),
                 ];
-                _dispatcher.TryEnqueue(() => Messenger.Send(new HaveMusicMessage(!Songs.IsEmpty)));
+                Post(() => Messenger.Send(new HaveMusicMessage(!Songs.IsEmpty)));
                 _musicGenres.Clear();
                 FolderWatchers.Clear();
                 var data = new MusicLibraryData(Songs, Albums, Artists, Genres, _musicFolders);
@@ -233,7 +246,7 @@ public sealed partial class MusicLibrary : ObservableRecipient
             }
             finally
             {
-                _dispatcher.TryEnqueue(() => IsProgressRingActive = false);
+                Post(() => IsProgressRingActive = false);
                 _librarySemaphore.Release();
             }
         });
@@ -251,7 +264,7 @@ public sealed partial class MusicLibrary : ObservableRecipient
             {
                 if (_musicFolders.TryAdd(subFolder.Path, 0))
                 {
-                    var subfoldername = $"{foldername}/{subFolder.DisplayName}";
+                    var subfoldername = "{foldername}/{subFolder.DisplayName}";
                     loadMusicTasks.Add(LoadMusicAsync(subFolder, subfoldername));
                 }
             }

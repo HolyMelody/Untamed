@@ -201,6 +201,11 @@ public sealed partial class PlayListsPage : Page
     {
         if (sender is FrameworkElement { DataContext: PlaylistInfo info })
         {
+            if (info.IsFavorites)
+            {
+                await ShowFavoritesLockedDialogAsync();
+                return;
+            }
             var dialog = new EditPlaylistInfoDialog(info) { XamlRoot = XamlRoot };
             await dialog.ShowAsync();
         }
@@ -210,6 +215,11 @@ public sealed partial class PlayListsPage : Page
     {
         if (sender is FrameworkElement { DataContext: PlaylistInfo info })
         {
+            if (info.IsFavorites)
+            {
+                await ShowFavoritesLockedDialogAsync();
+                return;
+            }
             var dialog = new ContentDialog
             {
                 XamlRoot = XamlRoot,
@@ -236,4 +246,20 @@ public sealed partial class PlayListsPage : Page
     }
 
     private void SelectButton_Click(object sender, RoutedEventArgs e) { }
+
+    /// <summary>
+    /// "我喜欢的音乐"是固定歌单，改名和删除都拦下来
+    /// </summary>
+    private async Task ShowFavoritesLockedDialogAsync()
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = new TextBlock { Text = PlaylistLibrary.FavoritesName },
+            Content = "这是随点随收的歌单，不能改名，也不能删。取消收藏请到歌里点红心。",
+            CloseButtonText = "知道了",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        await dialog.ShowAsync();
+    }
 }

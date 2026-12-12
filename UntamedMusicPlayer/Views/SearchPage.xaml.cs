@@ -110,5 +110,15 @@ public sealed partial class SearchPage : Page
             button.Content = name;
             button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         }
+
+        // 最后一个位置是"综合"：内置网易云 + 所有配好的音源合成一张表
+        if (
+            SourceSlotButtons.Items.Count > (int)SourceSlotService.SlotCount
+            && SourceSlotButtons.Items[(int)SourceSlotService.SlotCount] is RadioButton mergedButton
+        )
+        {
+            mergedButton.Content = "综合";
+            mergedButton.Visibility = Visibility.Visible;
+        }
     }
 }

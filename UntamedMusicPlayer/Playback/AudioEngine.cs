@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
+using UntamedMusicPlayer.Models;
 using UntamedMusicPlayer.Services;
 using Windows.Media.Playback;
 using ZLogger;
@@ -483,6 +484,29 @@ public sealed partial class AudioEngine : IDisposable
             _dispatcher.TryEnqueue(() =>
                 _state.CurrentPlayingTime = TimeSpan.FromSeconds(targetSeconds)
             );
+        }
+    }
+
+    /// <summary>
+    /// 均衡器设置变了, 推到引擎. 原生那边有锁, 直接调也安全, 而且换歌会自动重挂.
+    /// </summary>
+    public void RefreshEqualizer()
+    {
+        try
+        {
+            var bands = Settings.EqualizerBands;
+            NativeMethods.SetEqualizer(
+                Settings.IsEqualizerOn ? 1 : 0,
+                bands[0],
+                bands[1],
+                bands[2],
+                bands[3],
+                bands[4]
+            );
+        }
+        catch (Exception ex)
+        {
+            _logger.ZLogInformation(ex, $"应用均衡器设置失败");
         }
     }
 

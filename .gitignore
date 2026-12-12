@@ -372,3 +372,5 @@ FodyWeavers.xsd
 
 # Secret files
 *.py
+# 本地编译产物，不入库
+BassAudioEngine/*.dll
